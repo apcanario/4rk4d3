@@ -2,6 +2,14 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-11-30: PF2 the opening passage
+
+Models that ran: Sonnet 5.5 (claude-sonnet-5-5) main chat of the portfolio's Bundle 10, no agent wrote a word. The portfolio backlog specifies a design chat with no agents for this row; it ran as a Sonnet main chat on the user's starter, with one fresh Opus 5.5 reviewer that read the change against the record (all clauses held; no finding on the story).
+
+Pedro, 29 Nov 2026 (opening passages, `apcanario/portfolio` `docs/NARRATIVE.md`): `portfolio/case.toml` `why` is the rlx passage, copied byte for byte; `summary` cut from 29 to 19 words by deletion, to the result. Removed: "I defined a game by what it refuses to have," (the first letter of the rest is capitalised). Dated line in `portfolio/notes.md` with the old `why`. Nothing else in the folder changed; no shipped file changed.
+
+Not checked: the rendered brief by eye (Pedro's call); the rest of the story against the new passage (X50, X55 of the portfolio backlog are for rlx's design chat; X55 asks each N3 row to cut the Problem opener, `case.md` line 3, which repeats the passage, but this row's rule is that nothing else changes, so it was not cut). The reviewer notes the passage can be read as the research leading to the cuts; in `case.md` Pedro made them himself.
+
 ## 2026-11-27: PF1 portfolio folder
 
 Models that ran: design chat Fable 5.2 (claude-fable-5-2), no other agents, no separate reviewer.
