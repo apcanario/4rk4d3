@@ -32,6 +32,10 @@ All paths are relative, so the site works at a domain root or under `/4rk4d3/`.
 
 GitHub Pages serves `main`, repo root. Before a deploy that changes a shipped file, run `tools/bump-sw-version.sh`; add any new shipped file to `FILES` in `sw.js`.
 
+## Record
+
+Record everything: every session and every change to this repo gets a docs/CHANGELOG.md entry (what was done, decided, rejected and why, models that ran), and every artifact a chat produces (spec pages, mockups, plans, reviews, prompts) is saved dated under docs/archive/. Nothing lives only in a chat. Design and review chats included; the changelog entry goes in the same commit as the work. Archive files are named `YYYY-MM-DD-<what>.<ext>`; nothing in `docs/archive/` is edited or deleted. Every session prompt written for this repo carries this rule as a RULE line right after its clone line (Pedro, 6 Dec 2026, standing for every project in the Learning Project).
+
 ## Portfolio
 
 `portfolio/` is this project's case study, fetched daily by `apcanario/portfolio` (its `docs/CONTRACT.md` is the shape). It is not shipped in the app. A row that changes anything stated in `portfolio/` updates it in the same commit; a decision worth telling goes into `portfolio/notes.md`. Fetch and rebase before every push.

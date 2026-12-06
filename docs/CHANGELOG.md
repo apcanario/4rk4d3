@@ -2,6 +2,12 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-06: Record rule
+
+Models that ran: Claude Opus 5.5, the ram design chat in the Learning Project, no agents.
+
+Pedro, 6 Dec 2026, standing for every project in the Learning Project: record everything. README.md gets a Record section: every session and every change gets an entry here in the same commit (what was done, decided, rejected and why, models that ran); every artifact a chat produces is saved dated under `docs/archive/`, never edited or deleted; every session prompt carries the rule as a RULE line after its clone line. Docs only; no session was running here.
+
 ## 2026-11-30: PF2 the opening passage
 
 Models that ran: Sonnet 5.5 (claude-sonnet-5-5) main chat of the portfolio's Bundle 10, no agent wrote a word. The portfolio backlog specifies a design chat with no agents for this row; it ran as a Sonnet main chat on the user's starter, with one fresh Opus 5.5 reviewer that read the change against the record (all clauses held; no finding on the story).
