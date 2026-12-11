@@ -2,6 +2,14 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-11: PF3 portfolio folder rewritten to the new shape (portfolio row T3c)
+
+Models that ran: Fable 5.2 (claude-fable-5-2), one design chat in Pedro's Learning Project, no agents, no separate reviewer.
+
+Pedro, 11 Dec 2026: "Let's do the rest of the projects before going back and reviewing". `portfolio/` rewritten to the portfolio's new shape and tone (`docs/CONTRACT.md`, `docs/TONE.md` at b1034be): `why` unchanged (the passage); `[outcome].use` is Pedro's line, dictated 11 Dec, cleaned of voice-to-text noise and approved by him; four calls (three key), three changes of course, result, learned, next; `case.md` 133 words and six shots (no new capture: no shipped file changed since 27 Nov; the two mockups scaled to 720 px). Decided: `[[checks]]` and `[shows]` kept (the portfolio's habit G and its home tiles read them). Rejected: keeping the ten decisions with verdicts, the "Where it went wrong" section and the three other diagrams (the new shape has no place for them; all are in `docs/archive/2026-12-11-portfolio-before-t3c/`). Report: `docs/archive/2026-12-11-t3c-portfolio-rewrite.md`. No shipped file changed; sw.js cache unchanged.
+
+Checks: portfolio `tools/check.py` on the folder 0 errors, 0 warnings; `tests/check.py` 0 failures; the four Node tests pass. Not checked: the rendered pages by eye; v2 on a phone (the backlog's phone rows stand).
+
 ## 2026-12-06: Record rule
 
 Models that ran: Claude Opus 5.5, the ram design chat in the Learning Project, no agents.

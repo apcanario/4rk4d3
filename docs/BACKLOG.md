@@ -6,6 +6,8 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 
 ## Done
 
+- PF3 (2026-12-11): `portfolio/` rewritten to the portfolio's new shape and tone (its row T3c): four calls, three changes of course, Pedro's own line on use. Docs and `portfolio/` only; no shipped file changed.
+
 - PF2 (2026-11-30): the opening passage in `portfolio/case.toml` (`why` from the portfolio's `docs/NARRATIVE.md`, `summary` cut to the result). Docs and two `portfolio/` files (`case.toml`, `notes.md`) only; no shipped file changed.
 
 - PF1 (2026-11-27): `portfolio/`, the case study folder for `apcanario/portfolio` (story, ten decisions in review, IA and decision diagrams, v2 screens). Docs and one test line only; no shipped file changed.
