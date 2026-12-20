@@ -2,6 +2,12 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-20: Contact email in the privacy policy (no row)
+
+Models that ran: Claude Opus 5.5, a chat in the Learning Project, no agents. Pedro's direct order (set up Google Play).
+
+`CONTACT_EMAIL` in `privacy-policy.html` and `docs/play/privacy-policy.html` replaced with pedro.canario.92@gmail.com (his secondary address, his choice). The same upload key now signs rlx, esc and rdr (`pedro-upload`); Pedro set the four RLX_* secrets with a script. Not changed: the policy still names the v1 games (Catch, Putt, Stack); Pedro decides.
+
 ## 2026-12-11: PF3 portfolio folder rewritten to the new shape (portfolio row T3c)
 
 Models that ran: Fable 5.2 (claude-fable-5-2), one design chat in Pedro's Learning Project, no agents, no separate reviewer.
