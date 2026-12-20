@@ -2,6 +2,12 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-20: Privacy policy names the v2 games (no row)
+
+Models that ran: Claude Opus 5.5, a chat in the Learning Project, no agents. Pedro's direct order.
+
+`privacy-policy.html` and `docs/play/privacy-policy.html` named the v1 games (Bricks, Catch, Putt, Stack). They now name what v2 ships: Bricks and Pool (`games/bricks`, `games/pool`, `hub/cards.js`). Pedro said "catch and billiards" on 20 Dec 2026; the code has no Catch since v2 (archived at tag `v1`), so the policy follows the code. Not changed: `docs/play/listing.md` still describes the v1 games; it is rewritten when the store listing is made.
+
 ## 2026-12-20: Contact email in the privacy policy (no row)
 
 Models that ran: Claude Opus 5.5, a chat in the Learning Project, no agents. Pedro's direct order (set up Google Play).
