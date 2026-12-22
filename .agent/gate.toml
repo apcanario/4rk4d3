@@ -10,6 +10,7 @@ shared = []
 
 [unit]
 full = "sh tests/all.sh"
+related = "sh tests/all.sh"  # the files of [unit.map] start it; without this line nothing would run
 slow = []
 
 [smoke]

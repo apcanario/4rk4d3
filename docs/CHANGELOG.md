@@ -6,6 +6,10 @@ One entry per session: date, row, the models that actually ran, what was built, 
 
 - Fixed: an error on the first frame of the home screen on some starts.
 
+## 2026-12-22: gate config, one line (no row)
+
+- `.agent/gate.toml`: `unit.related` is set. `[unit.map]` had no command to run, and the next version of the shared gate refuses that. A plan for each kind of change stays the same.
+
 ## 2026-12-22: Restructure step P12, the shared pipeline (no row)
 
 Models that ran: one cloud session, no agents, no separate reviewer (not named here: no model name in pushed files). Prompt: `docs/archive/2026-12-22-P12-pipeline-prompt.md`.
