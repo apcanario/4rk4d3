@@ -3,9 +3,61 @@
     "SessionStart": [
       {
         "hooks": [
-          { "type": "command", "command": "sh .claude/hooks/print-next.sh" }
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/guard/run.sh\" here || true",
+            "timeout": 30
+          }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/guard/run.sh\" stop || true",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/scripts/guard/run.sh\" precompact || true",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Edit(/.github/workflows/gate.yml)",
+      "Edit(/.github/workflows/guard.yml)",
+      "Edit(/scripts/guard/**)",
+      "Edit(/.agent/gate.py)",
+      "Edit(/.agent/board.py)",
+      "Edit(/tools/tokens.mjs)",
+      "Edit(/.agent/guard.lock)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.p12)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/id_rsa*)",
+      "Read(**/id_ed25519*)"
     ]
   }
 }

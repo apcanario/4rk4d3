@@ -7,3 +7,4 @@ android-app/www/
 *.jks
 *.keystore
 *.p12
+.gate/

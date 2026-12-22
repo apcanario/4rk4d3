@@ -1,0 +1,2 @@
+# False alarm: the SHA-256 of tools/tokens.mjs in .agent/guard.lock ("token" in the name). Not a secret.
+d862e78da4a805c0328dbfc3341a45743066f5a2:.agent/guard.lock:generic-api-key:14

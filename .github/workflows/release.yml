@@ -1,0 +1,277 @@
+# From apcanario/toolkit release/: change it there, not here. `copier update` writes it again.
+# A release pull request (branch release/vX.Y.Z, made by scripts/release/release.py open):
+#   while it is open, the job `release-smoke` starts the Android app on an emulator;
+#   Pedro's merge of it builds, tags and publishes the GitHub Release. Nothing pushes to main.
+name: release
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number }}-${{ github.event.action == 'closed' }}
+  cancel-in-progress: ${{ github.event.action != 'closed' }}
+
+jobs:
+  release-plan:
+    if: >-
+      startsWith(github.event.pull_request.head.ref, 'release/v') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'closed' || github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+      code: ${{ steps.plan.outputs.code }}
+      android: ${{ steps.plan.outputs.android }}
+      app_id: ${{ steps.plan.outputs.app_id }}
+      build: ${{ steps.plan.outputs.build }}
+      upload: ${{ steps.plan.outputs.upload }}
+      track: ${{ steps.plan.outputs.track }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          persist-credentials: false
+      - id: plan
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          python3 scripts/release/release.py plan | tee -a "$GITHUB_OUTPUT"
+          version=$(sed -n 's/^version=//p' "$GITHUB_OUTPUT")
+          if [ "$BRANCH" != "release/v$version" ]; then
+            echo "::error::the branch says ${BRANCH#release/v}, the files say $version"
+            exit 1
+          fi
+
+  release-smoke:
+    needs: release-plan
+    if: github.event.action != 'closed' && needs.release-plan.outputs.android != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_DIR: ${{ needs.release-plan.outputs.android }}
+      BUILD: ${{ needs.release-plan.outputs.build }}
+      APP_ID: ${{ needs.release-plan.outputs.app_id }}
+      VERSION: ${{ needs.release-plan.outputs.version }}
+      CODE: ${{ needs.release-plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build the debug APK
+        run: |
+          if [ -f package-lock.json ]; then npm ci; fi
+          if [ -n "$BUILD" ]; then sh -c "$BUILD"; fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          cd "$ANDROID_DIR"
+          VERSION_CODE="$CODE" GITHUB_RUN_NUMBER="$CODE" ./gradlew assembleDebug --no-daemon
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the app on an emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: sh scripts/release/smoke.sh "$ANDROID_DIR/app/build/outputs/apk/debug/app-debug.apk" "$APP_ID"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: release-smoke
+          path: smoke-out
+          if-no-files-found: ignore
+
+  # Runs the repo's own code (npm, Gradle): no secret and no write token here.
+  release-build:
+    needs: release-plan
+    if: github.event.action == 'closed' && needs.release-plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_DIR: ${{ needs.release-plan.outputs.android }}
+      BUILD: ${{ needs.release-plan.outputs.build }}
+      VERSION: ${{ needs.release-plan.outputs.version }}
+      CODE: ${{ needs.release-plan.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Build
+        run: |
+          if [ -f package-lock.json ]; then npm ci; fi
+          if [ -n "$BUILD" ]; then sh -c "$BUILD"; fi
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        if: needs.release-plan.outputs.android != ''
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Android bundle (unsigned)
+        if: needs.release-plan.outputs.android != ''
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          cd "$ANDROID_DIR"
+          VERSION_CODE="$CODE" GITHUB_RUN_NUMBER="$CODE" ./gradlew bundleRelease --no-daemon
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/unsigned.aab"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: needs.release-plan.outputs.android != ''
+        with:
+          name: release-unsigned
+          path: ${{ runner.temp }}/unsigned.aab
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job with the upload key. No checkout and no code of the repo: the bundle comes from release-build.
+  release-sign:
+    needs: [release-plan, release-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      signed: ${{ steps.key.outputs.signing }}
+    env:
+      ANDROID_DIR: ${{ needs.release-plan.outputs.android }}
+      VERSION: ${{ needs.release-plan.outputs.version }}
+    steps:
+      # The secrets context cannot be read in an `if`, so this step says whether all four are set.
+      - name: Is there a signing key?
+        id: key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_DIR" ]; then
+            echo "signing=no" >> "$GITHUB_OUTPUT"
+          elif [ -n "$KS" ] && [ -n "$KS_PASS" ] && [ -n "$ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "signing=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "signing=no" >> "$GITHUB_OUTPUT"
+            echo "::notice title=release::skipped: no signing key"
+            echo "Android bundle: skipped: no signing key" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        if: steps.key.outputs.signing == 'yes'
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.key.outputs.signing == 'yes'
+        with:
+          name: release-unsigned
+      - name: Sign with the upload key
+        if: steps.key.outputs.signing == 'yes'
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KEYSTORE="$RUNNER_TEMP/upload.keystore"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          printf '%s' "$KS" | base64 -d > "$KEYSTORE"
+          mv unsigned.aab "app-$VERSION.aab"
+          jarsigner -keystore "$KEYSTORE" -storepass:env KS_PASS -keypass:env KEY_PASS \
+            -sigalg SHA256withRSA -digestalg SHA-256 "app-$VERSION.aab" "$ALIAS" > /dev/null
+          jarsigner -verify "app-$VERSION.aab" | grep -q "jar verified"
+      # A workflow artifact, kept 30 days. It is not a file of the public release.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.key.outputs.signing == 'yes'
+        with:
+          name: release-aab
+          path: app-${{ needs.release-plan.outputs.version }}.aab
+          if-no-files-found: error
+          retention-days: 30
+
+  release-publish:
+    needs: [release-plan, release-build, release-sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # the tag and the GitHub Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - name: The notes (the repo's script, without the token)
+        env:
+          VERSION: ${{ needs.release-plan.outputs.version }}
+        run: python3 scripts/release/release.py notes --version "$VERSION" --out "$RUNNER_TEMP/notes.md"
+      - name: Tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.release-plan.outputs.version }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          if have=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" --jq .sha 2>/dev/null); then
+            if [ "$have" != "$SHA" ]; then echo "::error::the tag $TAG is on another commit"; exit 1; fi
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "The release $TAG exists."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$TAG" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+
+  # Off by default: [release] upload = true in .agent/profile.toml, and the secret PLAY_SERVICE_ACCOUNT_JSON.
+  release-play:
+    needs: [release-plan, release-sign, release-publish]
+    if: needs.release-plan.outputs.upload == 'true' && needs.release-sign.outputs.signed == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TRACK: ${{ needs.release-plan.outputs.track }}
+      APP_ID: ${{ needs.release-plan.outputs.app_id }}
+      VERSION: ${{ needs.release-plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-aab
+      - name: fastlane (before any step that has the key)
+        run: |
+          gem install --user-install --no-document fastlane --version 2.243.0
+          echo "$(ruby -r rubygems -e 'puts Gem.user_dir')/bin" >> "$GITHUB_PATH"
+      - name: fastlane supply
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::notice title=release::skipped: no Play key"
+            echo "Play upload: skipped: no Play key" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          trap 'rm -f "$RUNNER_TEMP/play.json"' EXIT
+          printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play.json"
+          fastlane supply --aab "app-$VERSION.aab" --package_name "$APP_ID" --track "$TRACK" \
+            --release_status draft --skip_upload_apk true \
+            --metadata_path fastlane/metadata/android --json_key "$RUNNER_TEMP/play.json"

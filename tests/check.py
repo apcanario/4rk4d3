@@ -45,7 +45,10 @@ SHIPPED_EXCLUDE = {"docs", "tools", "tests", ".git", "README.md", ".gitignore", 
                    "portfolio",  # the case study folder the portfolio site fetches; not shipped
                    "AGENTS.md", "CLAUDE.md", ".agent", ".claude",  # rules for the sessions that work here; not shipped
                    "design",  # the token file shared/tokens.css and tokens.values.js are built from; not shipped
-                   "package.json", "media.toml", "media.lock"}  # the shared media kit's scripts, config and hashes; not shipped
+                   "package.json", "media.toml", "media.lock",  # the shared media kit's scripts, config and hashes; not shipped
+                   # The shared pipeline (apcanario/toolkit): guard and release scripts, board, the gate's Python
+                   # packages, template files, the gate's local ledger, the Play listing and notes of a release; not shipped.
+                   "scripts", "backlog", "marketing", "requirements.txt", ".copier-answers.yml", ".gate", "fastlane", ".gitleaksignore"}
 FAILS = []
 
 
@@ -584,6 +587,13 @@ def static_checks():
     check(files == shipped, f"sw.js FILES matches shipped files (missing {sorted(shipped - files)}, extra {sorted(files - shipped)})")
     check(all((ROOT / f / "index.html").is_file() for f in folders), f"sw.js folder entries have an index.html {sorted(folders)}")
 
+    # Every shipped page links the built token file, by its own relative path: without it the page has no colours.
+    pages = sorted(f for f in files if f.endswith(".html"))
+    unlinked = [f for f in pages
+                if f'<link rel="stylesheet" href="{"../" * f.count("/")}shared/tokens.css">'
+                not in re.sub(r"<!--.*?-->", "", (ROOT / f).read_text(), flags=re.S)]
+    check(len(pages) >= 3 and not unlinked, f"every shipped page links shared/tokens.css {unlinked or pages}")
+
     # Row X35: shared/font.js is gone and nothing names it. The lettering of the social teaser images
     # (tools/social-teaser-*.py, not shipped) lives in tools/rlx_font.py: one rounding rule for every glyph.
     named = sorted(p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*")
@@ -672,6 +682,21 @@ def static_checks():
     scheme = {p.relative_to(ROOT).as_posix() for p in shipped_js if "prefers-color-scheme" in re.sub(r"//.*", "", p.read_text())
               and p.suffix == ".js"}
     check(scheme == {"shared/tokens.js"}, f"the theme is read in one place, shared/tokens.js, from prefers-color-scheme (no setting, no toggle) {sorted(scheme)}")
+
+
+def run_hub_first_frame(browser, base):
+    """The first frame's time can be earlier than the hub's start: the hub's clock must not go below zero."""
+    ctx = new_context(browser, 360, 800, motion=True)
+    ctx.add_init_script("{ const real = performance.now.bind(performance); performance.now = () => real() + 400; }")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base)
+    hits(page)
+    page.wait_for_timeout(800)
+    clock = float(page.eval_on_selector("#screen", "c => c.dataset.tm"))
+    check(not errors and clock >= 0, f"the hub draws with no error when its first frame is earlier than its start (tm {clock}) {errors}")
+    ctx.close()
 
 
 def snap(page):
@@ -1737,8 +1762,9 @@ def android_checks():
           and "rootProject.ext.targetSdkVersion" in gradle, "app/build.gradle: application id and namespace io.github.apcanario.rlx")
     check(not re.search(r"storePassword\s+['\"]|keyPassword\s+['\"]", gradle) and 'System.getenv("RLX_KEYSTORE_PATH")' in gradle,
           "release signing reads the environment only; no password in build.gradle")
-    check('versionCode(((System.getenv("RLX_VERSION_CODE") ?: "1") as Integer) + 101)' in gradle,
-          "versionCode is the CI run number + 101 (v2)")
+    check('versionCode(System.getenv("VERSION_CODE") ? System.getenv("VERSION_CODE") as Integer : '
+          '((System.getenv("RLX_VERSION_CODE") ?: "1") as Integer) + 101)' in gradle,
+          "versionCode is the CI run number + 101 (v2), or VERSION_CODE as given by a release pull request")
     man = (app / "android" / "app" / "src" / "main" / "AndroidManifest.xml").read_text()
     perms = re.findall(r"<uses-permission\s+android:name=\"([^\"]+)\"([^>]*)/>", man)
     kept = [n for n, rest in perms if 'tools:node="remove"' not in rest]
@@ -2338,7 +2364,7 @@ def main():
             for w, h, dpr in LAYOUT_ONLY:
                 run_layout_only(browser, base, w, h, dpr)
         for name, fn in (("resize", run_resize), ("hub-grid", run_hub_grid), ("bricks", run_bricks), ("scene", run_scene), ("scene-dark", run_scene_dark),
-                         ("pool", run_pool), ("hub-life", run_hub_life), ("contrast-hub", run_contrast_hub), ("contrast-pages", run_contrast_pages),
+                         ("pool", run_pool), ("hub-life", run_hub_life), ("hub-first-frame", run_hub_first_frame), ("contrast-hub", run_contrast_hub), ("contrast-pages", run_contrast_pages),
                          ("theme", run_theme), ("theme-play", run_theme_play), ("contrast-hub-dark", lambda b, u: run_contrast_hub(b, u, "dark")),
                          ("contrast-pages-dark", lambda b, u: run_contrast_pages(b, u, "dark")),
                          ("activation", run_activation)):

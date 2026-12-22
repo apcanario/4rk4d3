@@ -158,7 +158,7 @@ function tick(now) {
   requestAnimationFrame(tick);
   if (still.matches || document.hidden || (game && game.shown) || now - lastFrame < 1000 / LIFE.fps) return;
   lastFrame = now;
-  tm = (now - born) / 1000;
+  tm = Math.max(0, now - born) / 1000; // a first frame's time can be earlier than born
   screen.render();
 }
 requestAnimationFrame(tick);

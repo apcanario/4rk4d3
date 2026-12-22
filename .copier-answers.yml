@@ -1,0 +1,11 @@
+# Written by copier. Do not edit: `copier update` reads it (toolkit template/README.md).
+_commit: v0.23.0-24-g0aaecf9
+_src_path: gh:apcanario/toolkit
+adopt: true
+app_id: io.github.apcanario.rlx
+description: ''
+name: 4rk4d3
+targets:
+- web
+- android
+title: 4rk4d3

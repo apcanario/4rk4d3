@@ -2,7 +2,7 @@
 
 A one-thumb arcade for an Android phone: two small endless games to pick up and put down. Bricks, and Pool (a beach billiards table). It exists to replace doom scrolling.
 
-v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is `docs/V2.md`; open rows are in `docs/BACKLOG.md`; each session is logged in `docs/CHANGELOG.md`. The look follows `docs/style-reference.jpg` (Pool: `docs/style-reference-pool.jpg`).
+v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is `docs/V2.md`; open rows are one file each in `backlog/` (the view is `docs/BACKLOG.md`); each session is logged in `docs/CHANGELOG.md`. The look follows `docs/style-reference.jpg` (Pool: `docs/style-reference-pool.jpg`).
 
 ## Hard rules
 
@@ -16,7 +16,7 @@ v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is
 ## Layout
 
 - `index.html`, `hub/cards.js`, `hub/life.js`: the hub: two framed cards side by side (Bricks, Pool), low on the screen, under the sunset sky, alive (drifting clouds, gulls, a boat, a swell under the cards, a bouncing ball, a crab; still under reduced motion). A tap opens the game full screen in a frame over the hub; the back gesture returns.
-- `design/tokens.json`: the colour values, light and dark. After a change, with a clone of `apcanario/toolkit` at `$TOOLKIT` (`npm ci` there once), run `npm run tokens` and commit the two built files.
+- `design/tokens.json`: the colour values, light and dark. After a change run `npm run tokens` (Node alone) and commit the two built files.
 - `shared/`: `tokens.css` and `tokens.values.js` (built, never edited), `tokens.js` and `theme.css` (colour sets and page style), `pixel.js` (canvas, integer scaling, scene, input values), `haptics.js` (the shared `tick()`, 40 ms gate), `native.js` (Android plugin bridge), `session.js` (the in-memory session clock; Bricks reads it, Pool does not).
 - `games/bricks/`: Bricks (`bricks.js` drawing and thumb, `physics.js` simulation).
 - `games/pool/`: Pool (`pool.js` drawing, thumb, haptics, `CONFIG`; `sim.js` simulation, no DOM).
@@ -24,6 +24,7 @@ v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is
 - `android-app/`: the Capacitor shell with these files bundled (`tools/build-www.mjs` copies `sw.js` FILES). Build and release: `docs/PLAY.md`; CI: `.github/workflows/android.yml`.
 - `docs/play/`, `docs/social/`, `privacy-policy.html`: store listing and teasers (the Play screenshots and text are still v1).
 - `tools/`, `tests/`: helper scripts and tests, not shipped.
+- `.agent/`, `scripts/`, `backlog/`, `marketing/`, `requirements.txt`: the shared pipeline and releases (`apcanario/toolkit`), not shipped. GitHub Pages serves them as files; the service worker does not cache them.
 - `media.toml`, `media.lock`, `package.json`: the shared media kit (`apcanario/toolkit` `media/`), not shipped. With a clone at `$TOOLKIT`: `npm run media:shots` takes the Play phone screenshots (hub, Bricks, Pool), `media:check` checks the pictures against the lock, `media:lock` writes it again. Pool's colours and sand specks are random, so its picture differs between runs.
 
 All paths are relative, so the site works at a domain root or under `/4rk4d3/`.
@@ -32,7 +33,7 @@ All paths are relative, so the site works at a domain root or under `/4rk4d3/`.
 
     python3 -m http.server 8000   # open http://localhost:8000/ in Chrome, device mode 360 to 412 px
 
-GitHub Pages serves `main`, repo root. Before a deploy that changes a shipped file, run `tools/bump-sw-version.sh`; add any new shipped file to `FILES` in `sw.js`.
+GitHub Pages serves `main`, repo root; a change reaches `main` by a pull request. Before a deploy that changes a shipped file, run `tools/bump-sw-version.sh`; add any new shipped file to `FILES` in `sw.js`.
 
 ## Record
 
@@ -44,11 +45,13 @@ Record everything: every session and every change to this repo gets a docs/CHANG
 
 ## Checks
 
-    node tests/tokens.test.mjs     # tokens.css and tokens.values.js match design/tokens.json
+    sh tests/all.sh                 # all of the below; the check `gate` runs it when a change can break something
+    node tools/tokens.mjs design/tokens.json shared/tokens.css    # tokens.css matches design/tokens.json
+    node tests/tokens.test.mjs      # tokens.values.js matches it
     node tests/bricks-sim.mjs
     node tests/pool-sim.mjs
     node tests/contrast.mjs
     node tests/haptics-native.mjs
-    python3 tests/check.py          # headless Chromium (Playwright); --only a,b runs named parts
+    python3 tests/check.py          # headless Chromium (Playwright, requirements.txt); --only a,b runs named parts
 
 Screenshots go to `tests/out/` (ignored by git).
