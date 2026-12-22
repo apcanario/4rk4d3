@@ -2,6 +2,26 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-22: Restructure step G4, the design values built from the token file (no row)
+
+Models that ran: one cloud session, no agents, no separate reviewer (not named here: no model name in pushed files). Prompt: `docs/archive/2026-12-22-G4-token-build-prompt.md`.
+
+`design/tokens.json` is now the one source of the colour values. `npm run tokens` (needs a toolkit clone at `$TOOLKIT`, `npm ci` there; toolkit b3b8bba) builds two committed files: `shared/tokens.css` (the toolkit's `tokens/build.mjs`) and `shared/tokens.values.js` (`tools/build-tokens-js.mjs`, no dependency). The custom-property blocks left `shared/theme.css`; the three pages link `tokens.css` before it. `shared/tokens.js` imports the values, so no colour is ever read empty; its mix amounts and layout numbers stay in it. No value changed: theme.css and tokens.js disagreed on none, and the exported sets are equal to main's, key order included. `tests/tokens.test.mjs` (from `apcanario/rdr`, with the dark at-rule and the JS values added) fails when a built file differs from the token file; it is in README "Checks", `.agent/profile.toml` and the Android workflow. Both built files are in `sw.js` `FILES` (so also in the Android app). sw.js rlx-v34 to rlx-v35.
+
+Proof: `docs/archive/2026-12-22-G4-computed-style-proof.js`, 22 states, 375x812 and 1280x800, light and dark (88), with computed styles and pseudo-elements of every frame, canvas pixels under a stopped clock and a seeded `Math.random`, and screenshots. main twice: equal. main against the branch, and against the `build-www.mjs` copy of the branch: `diff -r` empty. Planted one step off: `sun` in `tokens.values.js` changes 66 files of the capture, `sky-top` in `tokens.css` 44. A change planted in `tokens.css`, `tokens.values.js` or `tokens.json` fails the new check. README checks: all pass, `check.py` 1061 PASS, 0 FAIL, as on main.
+
+After a review of the same step in `apcanario/rdr`: the check compares each run of declarations sorted (a reordered token file and an alias-first one, built with the toolkit's builder, both pass), and fails when a token's `$value` and `css` spelling differ; the JS builder resolves aliases. A shared toolkit check is being written; replacing this one is one file. Service worker update tried headless with a warm `rlx-v34` cache, `max-age=600`, light and dark: the page reaches `rlx-v35`, and hub, Bricks and Pool work offline. Mixed files with no worker: new pages with old files are right (one 404); old pages with new files have no page background behind the full-screen canvas until the HTML is fetched again.
+
+Found, not from this change, not fixed: `hub/life.js` throws (`reading 'forEach'`) when the first frame's time is earlier than the hub's start time (negative gull sprite index). Seen in some runs of the update test; with the clock shifted 400 ms it happens on every load, on main and on the branch. Listed under Proposed.
+
+Tests changed: `bricks-sim.mjs` reads `tokens.css` where it read `theme.css`. The colour-literal check of `check.py` now exempts the two built files in place of `theme.css` and `tokens.js`, so those two are scanned; allowed in them: the COLORS key names `coral`, `blue`, `white`, and `-webkit-tap-highlight-color: transparent`.
+
+Still typed by hand, outside the token file: the `theme-color` metas of the three pages, the two colours of `manifest.webmanifest`, Android `values/colors.xml` and `values-night/colors.xml`, the two privacy pages, `tools/rlx_art.py` (and the pictures made from it), the mix amounts and layout numbers in `tokens.js`, the 1px of `.sr-only`.
+
+Ruling: two built files, the second one a JS module — the canvas and the Node tests need the values with no page and no wait — cost if wrong: replace one builder script. Ruling: built files live in `shared/` and are committed — Pages serves the repo root, with no build step — cost if wrong: move two files and their lines. Ruling: the copied check is extended for `@media`, the JS file and the `$value` test — rdr's check refuses at-rules and misses both — cost if wrong: none. Ruling: `tokens.css` is a `<link>`, not an `@import` in `theme.css`, so old cached HTML with new CSS has no page background for up to 10 minutes — the canvas covers it — cost if wrong: one line. Ruling: `npm run tokens` uses `$TOOLKIT`, as the media scripts do, and adds no dependency — README hard rules — cost if wrong: one line. Ruling: the hand-typed copies above stay — the step names theme.css and tokens.js only — cost if wrong: a later row.
+
+Not verified: a phone; the Android build; the live Pages site; an update of an installed app on a phone.
+
 ## 2026-12-22: Restructure step H3, lean rows L1 to L9
 
 Models that ran: one cloud session, no agents, no separate reviewer (not named here: no model name in pushed files). Prompt: `docs/archive/2026-12-22-H3-lean-rows-prompt.md`.

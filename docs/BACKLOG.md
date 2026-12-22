@@ -6,6 +6,8 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 
 ## Done
 
+- Restructure G4 (2026-12-22): the colour values are built from `design/tokens.json` into `shared/tokens.css` and `shared/tokens.values.js`; no value changed. sw.js rlx-v35. Headless only.
+
 - L8, L9 (2026-12-22): `cueBall` removed from `games/pool/sim.js` (302 lines to 301) and `trapOn` from `shared/tokens.js` (272 to 270); nothing read them. sw.js rlx-v34. Headless only.
 
 - L3 to L7 (2026-12-22): `apply_mask`, `draw_mono`, `mask_rounded`, `mask_circle`, `mask_squircle` removed from `tools/rlx_art.py`; no caller. The icons and teasers it draws are unchanged, pixel for pixel. 260 lines to 215. The old recipe for the masked Android launcher icons is in git at `f20cbe7`. No shipped file changed.
@@ -22,6 +24,7 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 
 ## Proposed
 
+- Bug: `hub/life.js` throws when the first frame time is earlier than the hub's start (`tm` below 0 gives a negative gull sprite index). Found 2026-12-22 (G4); on main before it.
 - Phone: pull length for full power (`pullCapPx` 20 in `games/pool/pool.js`): does 20 logical px (about 53 CSS px) feel like little thumb travel?
 - Phone: break strength (`launchSpeed` 300): does a full pull break the rack hard enough, not too hard?
 - Phone: how long balls roll (`decel` 38): too long a wait before the next shot, or too short?

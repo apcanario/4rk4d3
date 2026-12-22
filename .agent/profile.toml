@@ -4,7 +4,7 @@ skills = []                      # no doc of this repo names a skill
 modules = []                     # no doc of this repo lists one
 
 [commands]
-check = "node tests/bricks-sim.mjs && node tests/pool-sim.mjs && node tests/contrast.mjs && node tests/haptics-native.mjs && python3 tests/check.py"  # README.md, Checks
+check = "node tests/tokens.test.mjs && node tests/bricks-sim.mjs && node tests/pool-sim.mjs && node tests/contrast.mjs && node tests/haptics-native.mjs && python3 tests/check.py"  # README.md, Checks
 gate = ""                        # no gate tool in this repo yet
 full = ""                        # no full run is named apart from the checks
 
