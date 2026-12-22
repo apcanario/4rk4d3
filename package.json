@@ -1,6 +1,7 @@
 {
   "name": "rlx",
   "private": true,
+  "type": "module",
   "scripts": {
     "media:shots": "python3 \"$TOOLKIT/media/shots.py\" --config media.toml",
     "media:lock": "python3 \"$TOOLKIT/media/hashes.py\" write --config media.toml",

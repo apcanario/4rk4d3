@@ -2,6 +2,18 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-22: Restructure lane 2, media kit, token pairs, lean report (no row)
+
+Models that ran: one cloud session (Claude Sonnet), no agents, no separate reviewer.
+
+F6: `media.toml`, `media.lock` and `package.json` scripts put the toolkit's media kit (pin 577c78d) in place of `tools/play-screenshots.py`. That script failed on main at the Catch card, after it had deleted the five listing pictures. The kit takes hub, Bricks and Pool; hub and Bricks repeat byte for byte, Pool does not (random colours and specks). Old and new side by side: `docs/archive/2026-12-22-F6-play-shots-compare.png`. No committed picture changed. `make-icons.py` (output pixel-equal to `icons/` today), the social teaser scripts and `tests/contrast.mjs` stay: the kit cannot do their work. `tests/check.py`: `package.json`, `media.toml`, `media.lock` added to SHIPPED_EXCLUDE.
+
+Tokens: no text and ground pair exists (`theme.css` sets no `color`); `contrast.py` answers `no pairs declared`; `extract.py --check` PASS.
+
+H2: `docs/lean-report.md`, `code_lines = 7295`, backlog rows L1 to L10. No code changed.
+
+Rulings: the old v1 pictures stay, new shots are not committed (the Play account is on hold) — cost if wrong: one `npm run media:shots`. The kit writes into `docs/play/screenshots/` under new names — cost if wrong: one line. A Bricks shot with the ball at rest is enough (the kit cannot hold a drag) — cost if wrong: a weaker listing picture. A root `package.json` with scripts only — cost if wrong: delete it. The rows go under Proposed — Pedro orders the Queue — cost if wrong: none.
+
 ## 2026-12-22: Restructure step G2, the design values in a token file (no row)
 
 Models that ran: one cloud session, no agents (not named, as above).
