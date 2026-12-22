@@ -1,0 +1,39 @@
+# Proposed lines for portfolio/facts-allow.txt, which is Pedro's file. Nothing here is in force. First run of case-refresh, 2026-12-22.
+# No row of the ledger holds these. Without them the portfolio's check refuses the folder and keeps its last snapshot.
+
+# Names and plain words that the check reads as names.
+# README.md says "Vanilla HTML, CSS and JS"; [role].stack, on no page.
+Plain HTML
+JavaScript
+# The tools, in [outcome].learned and [shows].
+AI
+# A title in [[checks]], a role in diagrams/loop.json.
+Simulations
+# The first word of [method].biggest_cut.
+Scores
+# [[decisions]] 2; "No iOS or Safari work" is on branch archive/v1, docs/PLAN.md.
+iPhone
+# The role in diagrams/loop.json.
+Me
+# The first word of a sentence in proposal 3.
+Studies
+# The old [outcome].next. Both go if you take proposal 9.
+Settle Pool's
+Play Store
+
+# His words.
+# [outcome].use.
+Two minutes
+
+# Differences of two times in the record, not rows.
+# git log: first commit 25 November 18:50, the fifth game 26 November 23:13.
+two days
+# git log: 31 commits from 25 November 18:50 to 26 November 14:17.
+20 hours
+
+# Not in the repo at all. Add these only if you know they are right (question 2 of the diff).
+13 min
+13 minutes
+Thirteen minutes
+17 h
+Seventeen hours

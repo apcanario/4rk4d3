@@ -6,6 +6,14 @@ One entry per session: date, row, the models that actually ran, what was built, 
 
 - Fixed: an error on the first frame of the home screen on some starts.
 
+## 2026-12-22: PF2 the case study against the record (portfolio row PF2)
+
+Models that ran: one cloud session, a fresh agent as verifier and a fresh agent as reader (not named here: no model name in pushed files). Prompt: `docs/archive/2026-12-22-PF2-case-prompt.md`.
+
+Added: `portfolio/ledger.jsonl` (the record, private rows left out), `last_read` in `portfolio/case.toml`, `portfolio/proposed/2026-12-22.md` (numbered text changes that wait for Pedro) and `portfolio/proposed/facts-allow.txt`. No text on a page changed; no shipped file changed; sw.js cache unchanged. Found: of the five games of the first version one was kept (Bricks), and Pool was new; several texts say two were kept.
+
+Ruling: the pull request stays open — the portfolio's nightly build would check the old text against the new ledger and keep its last snapshot — cost if wrong: one merge. Ruling: nothing from `about-me/voice.md` of the vault was read — this session has no access — cost if wrong: one voice pass. Ruling: texts that the record does not hold but does not contradict stay as they are — only contradicted, out-of-date or voice-rule fields are proposed — cost if wrong: more proposals.
+
 ## 2026-12-22: gate config, one line (no row)
 
 - `.agent/gate.toml`: `unit.related` is set. `[unit.map]` had no command to run, and the next version of the shared gate refuses that. A plan for each kind of change stays the same.
