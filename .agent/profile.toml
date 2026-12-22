@@ -4,16 +4,26 @@ skills = []                      # no doc of this repo names a skill
 modules = []                     # no doc of this repo lists one
 
 [commands]
-check = "node tests/tokens.test.mjs && node tests/bricks-sim.mjs && node tests/pool-sim.mjs && node tests/contrast.mjs && node tests/haptics-native.mjs && python3 tests/check.py"  # README.md, Checks
-gate = ""                        # no gate tool in this repo yet
+check = "sh tests/all.sh"       # README.md, Checks
+gate = "python3 .agent/gate.py run --base origin/main"
 full = ""                        # no full run is named apart from the checks
 
 [paths]
 spec = "docs/V2.md"              # README.md: the spec for v2
-backlog = "docs/BACKLOG.md"
+backlog = "backlog/"   # was: docs/BACKLOG.md
 changelog = "docs/CHANGELOG.md"
 next = "docs/NEXT.md"
 
 [budget]
 full_minutes = 0                 # empty: no source; there is no full run
 code_lines = 7295                # docs/lean-report.md, 2026-12-22: 6947 lines plus 5 %
+
+[release]                        # toolkit release/README.md. The version is versionName; sw.js VERSION is the cache name, not it.
+versions = ["android-app/android/app/build.gradle"]
+android = "android-app/android"
+build = "cd android-app && npm ci --no-audit --no-fund && npm run sync"
+code_base = 1000                 # above the highest versionCode of android.yml (run 24 + 101 = 125 on 22 Dec 2026)
+upload = false
+
+[on_purpose]
+nightly = "every check is in the gate: tests/all.sh takes about 3 minutes, no part is too slow for it"

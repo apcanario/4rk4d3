@@ -56,6 +56,7 @@ jobs:
 
       - name: Web tests (Node)
         run: |
+          node tools/tokens.mjs design/tokens.json shared/tokens.css
           for t in tokens.test bricks-sim pool-sim haptics-native; do node tests/$t.mjs > /tmp/$t.log || { tail -40 /tmp/$t.log; exit 1; }; tail -1 /tmp/$t.log; done
 
       - name: Copy the shipped web files (sw.js FILES) into the app

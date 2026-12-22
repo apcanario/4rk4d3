@@ -1,0 +1,18 @@
+# From apcanario/toolkit guard/. Moves the pinned commits of the actions, in one pull request a month.
+# That pull request changes .github/, so it needs the label guard-change.
+# No major versions: they change behaviour, and one of them would hold back the small updates in the same pull request.
+# The toolkit moves a major in its templates, after a run that proves it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        patterns: ["*"]

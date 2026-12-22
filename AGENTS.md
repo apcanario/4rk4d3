@@ -18,8 +18,14 @@ This repo had no `CLAUDE.md`. Its rules stay where they were written. Read the o
 - `README.md`, "Run and deploy": what a merge to `main` ships, the `sw.js` version bump and `FILES`.
 - `README.md`, "Record": the changelog entry and the `docs/archive/` rule.
 - `README.md`, "Portfolio": when `portfolio/` changes in the same commit; fetch and rebase before every push.
-- `README.md`, "Checks": the test commands.
+- `README.md`, "Checks": the test commands (`sh tests/all.sh` runs all of them).
 - `docs/V2.md`: the spec (look, game values, what is not included).
-- `docs/BACKLOG.md`: nothing is built that is not a row.
+- `backlog/`: nothing is built that is not a row. One file per row.
 - `docs/PLAY.md`: build, signing and release; never put a password or a key in this repo.
 - `docs/archive/README.md`: nothing in the archive is edited or deleted.
+
+## Branch and board
+- Work on a branch and open a pull request: the checks `gate` and `guard` run there. Never commit to `main`; a merge to `main` publishes the site and builds the APK.
+- `sh scripts/guard/verify.sh` is what `gate` runs: changelog, guard files, board, secrets, workflows, tests. A docs-only change runs no test.
+- Board: `python3 .agent/board.py next --agent`, `add`, `claim <id>`, `done <id>`, `view`. `docs/BACKLOG.md` is made by `view`; never edit it.
+- Guard files (`scripts/guard/`, `.agent/gate.py`, `.agent/board.py`, `tools/tokens.mjs`, `gate.yml`, `guard.yml`) change in `apcanario/toolkit`, not here.

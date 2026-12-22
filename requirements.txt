@@ -1,0 +1,3 @@
+# What tests/check.py needs; the check `gate` installs it. Playwright's version picks the Chromium build.
+playwright==1.63.0
+pillow==12.1.1

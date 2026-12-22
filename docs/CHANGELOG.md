@@ -2,6 +2,28 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## [Unreleased]
+
+- Fixed: an error on the first frame of the home screen on some starts.
+
+## 2026-12-22: Restructure step P12, the shared pipeline (no row)
+
+Models that ran: one cloud session, no agents, no separate reviewer (not named here: no model name in pushed files). Prompt: `docs/archive/2026-12-22-P12-pipeline-prompt.md`.
+
+`apcanario/toolkit` v0.26.0 (0aaecf9), `template/adopt.py`, then its hand list.
+
+- Template, guard (`scripts/guard/`, `gate.yml`, `guard.yml`, `dependabot.yml`, session hooks and deny rules; `.claude/hooks/print-next.sh` goes), release path (`scripts/release/`, `release.yml`), `[release]` in the profile: the version is `versionName` in `android-app/android/app/build.gradle`. `sw.js` `VERSION` is a cache name, not the app version. `code_base` 1000. `build.gradle` reads `VERSION_CODE` when it is set.
+- Gate: `sh tests/all.sh` (all six checks and the new token check) runs when a change can break something; a docs-only change runs nothing. `requirements.txt` gives the runner Playwright 1.63.0 and Pillow. About 3 minutes. No nightly run.
+- Board: `docs/BACKLOG.md` to one file per row in `backlog/`. Before: 20 rows (8 done, 12 proposed). After: 23 files, the 20 and three new ones (release line, signing secrets, ruleset). No line lost. 9 done, 1 ready, 12 waiting, 1 inbox.
+- Tokens: `shared/tokens.css` is built and checked by `tools/tokens.mjs` (no `$TOOLKIT`); `tests/tokens.test.mjs` keeps the part for `shared/tokens.values.js`. Both built files are the same, byte for byte. The Android workflow runs both checks.
+- `tests/check.py`: the new folders and files that do not ship are named one by one; each shipped page must link `shared/tokens.css`; new part `hub-first-frame`.
+- Repaired: a first frame earlier than the hub's start gave a negative clock (`index.html`, one line). sw.js rlx-v35 to rlx-v36.
+- GitHub Pages serves the new root files (`.agent/`, `scripts/`, `backlog/`, `marketing/`, `requirements.txt`, `.copier-answers.yml`) as public addresses. The repo is public, and none holds a secret. The service worker caches the same files as before.
+
+Ruling: the Android build reads `VERSION_CODE` — `release.yml` sets no `RLX_VERSION_CODE`, so a release would get versionCode 102, lower than the debug line — cost if wrong: one line. Ruling: `code_base` 1000, so a release is 2,001,000 or more — above every run number and every `android.yml` code — cost if wrong: Play never takes a lower code again after the first upload. Ruling: the phone rows wait for Pedro, the Play listing stays `inbox` (the account is on hold), L10 waits for the toolkit — cost if wrong: one word each. Ruling: the console line that `release-smoke` needs is a row, not a change here — only the named repairs may change what ships — cost if wrong: the first release pull request is red. Ruling: `[on_purpose]` `release` that `adopt.py` wrote is removed: the app is in `android-app/` — cost if wrong: none.
+
+Not done: no release opened (`release.py open --dry-run` only); the ruleset on `main`; the four `ANDROID_*` secrets. Not verified: a phone; the Android build of this change; the live Pages site; `release.yml` on GitHub.
+
 ## 2026-12-22: Restructure step G4, the design values built from the token file (no row)
 
 Models that ran: one cloud session, no agents, no separate reviewer (not named here: no model name in pushed files). Prompt: `docs/archive/2026-12-22-G4-token-build-prompt.md`.
