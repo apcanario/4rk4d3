@@ -1,0 +1,19 @@
+# Repo profile for 4rk4d3 (RLX). Format: apcanario/personal-assistant-vault system/pipeline/profile.md. Restructure step D2, 2026-12-22.
+type = "code"
+skills = []                      # no doc of this repo names a skill
+modules = []                     # no doc of this repo lists one
+
+[commands]
+check = "node tests/bricks-sim.mjs && node tests/pool-sim.mjs && node tests/contrast.mjs && node tests/haptics-native.mjs && python3 tests/check.py"  # README.md, Checks
+gate = ""                        # no gate tool in this repo yet
+full = ""                        # no full run is named apart from the checks
+
+[paths]
+spec = "docs/V2.md"              # README.md: the spec for v2
+backlog = "docs/BACKLOG.md"
+changelog = "docs/CHANGELOG.md"
+next = "docs/NEXT.md"
+
+[budget]
+full_minutes = 0                 # empty: no source; there is no full run
+code_lines = 0                   # empty: no source; 0 = no budget

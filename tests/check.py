@@ -42,7 +42,9 @@ MAX_AGE = None  # set by --max-age N: serve with Cache-Control: max-age=N (GitHu
 SW_VERSION = __import__("re").search(r"const VERSION = '(rlx-v\d+)';", (ROOT / "sw.js").read_text()).group(1)
 SHIPPED_EXCLUDE = {"docs", "tools", "tests", ".git", "README.md", ".gitignore", ".nojekyll",
                    "android-app", ".github", "privacy-policy.html",  # row P3: the app, its CI and the Pages-only policy page
-                   "portfolio"}  # the case study folder the portfolio site fetches; not shipped
+                   "portfolio",  # the case study folder the portfolio site fetches; not shipped
+                   "AGENTS.md", "CLAUDE.md", ".agent", ".claude",  # rules for the sessions that work here; not shipped
+                   "design"}  # the token file read from shared/theme.css; not shipped
 FAILS = []
 
 
