@@ -2,6 +2,12 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-22: Restructure step H3, lean rows L1 to L9
+
+Models that ran: one cloud session, no agents, no separate reviewer (not named here: no model name in pushed files). Prompt: `docs/archive/2026-12-22-H3-lean-rows-prompt.md`.
+
+L1, L2: the claim is true (the two scripts differed only in sizes, heights and the file name). The shared code is now `tools/rlx_teaser.py`; each script is one call with its own numbers. An empty loop that drew nothing went with it. Lines: `social-teaser-post.py` 103 to 5, `social-teaser-story.py` 103 to 5, new `rlx_teaser.py` 104 (206 to 114). Both scripts run on a scratch copy of `main` and of the branch: the pictures are equal pixel for pixel, and equal the committed PNGs. No test covered these scripts before; `tests/check.py` still reads `tools/rlx_font.py`.
+
 ## 2026-12-22: Restructure lane 2, media kit, token pairs, lean report (no row)
 
 Models that ran: one cloud session (Claude Sonnet), no agents, no separate reviewer.

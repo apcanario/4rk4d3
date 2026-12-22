@@ -6,6 +6,8 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 
 ## Done
 
+- L1, L2 (2026-12-22): the two teaser scripts draw from `tools/rlx_teaser.py`; both pictures unchanged, pixel for pixel. 206 lines to 114. No shipped file changed.
+
 - PF3 (2026-12-11): `portfolio/` rewritten to the portfolio's new shape and tone (its row T3c): four calls, three changes of course, Pedro's own line on use. Docs and `portfolio/` only; no shipped file changed.
 
 - PF2 (2026-11-30): the opening passage in `portfolio/case.toml` (`why` from the portfolio's `docs/NARRATIVE.md`, `summary` cut to the result). Docs and two `portfolio/` files (`case.toml`, `notes.md`) only; no shipped file changed.
@@ -26,8 +28,6 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 - Tag `v1` is missing: the session's proxy refused tag pushes and the GitHub API write. Branch `archive/v1` holds the same commit (`b8209ba`). From a computer: `git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bricks, Catch, Putt, Stack, Glide)" b8209ba && git push origin v1`.
 - Play listing: `docs/play/` screenshots and listing text name five games and are stale. Not redone (the Play account is on hold).
 - Phone: the living hub (`hub/life.js`, `LIFE`): pace, too busy or too calm, battery.
-- L1 (lean report, priority 21): `tools/social-teaser-story.py` lines 1-25 copy the header of `social-teaser-post.py`; share it.
-- L2 (lean report, priority 21): `tools/social-teaser-story.py` lines 27-64 copy the drawing code of `social-teaser-post.py`; share it.
 - L3 (lean report, priority 20): `apply_mask` in `tools/rlx_art.py` has no caller. Before a delete: it may be the only recipe for the masked launcher icons.
 - L4 (lean report, priority 20): `draw_mono` in `tools/rlx_art.py` has no caller. Same note as L3 (monochrome icon).
 - L5 (lean report, priority 20): `mask_rounded` in `tools/rlx_art.py` has no caller. Same note as L3.
