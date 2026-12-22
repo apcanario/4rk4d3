@@ -8,6 +8,10 @@ Models that ran: one cloud session, no agents, no separate reviewer (not named h
 
 L1, L2: the claim is true (the two scripts differed only in sizes, heights and the file name). The shared code is now `tools/rlx_teaser.py`; each script is one call with its own numbers. An empty loop that drew nothing went with it. Lines: `social-teaser-post.py` 103 to 5, `social-teaser-story.py` 103 to 5, new `rlx_teaser.py` 104 (206 to 114). Both scripts run on a scratch copy of `main` and of the branch: the pictures are equal pixel for pixel, and equal the committed PNGs. No test covered these scripts before; `tests/check.py` still reads `tools/rlx_font.py`.
 
+L3 to L7: the claim is true: no file, test, workflow or string names any of the five functions. All removed, with their section comment. `tools/rlx_art.py` 261 to 218 lines. `make-icons.py` and both teaser scripts run on a scratch copy of `main` and of the branch: all five pictures equal pixel for pixel. No test called the functions; what `rlx_art.py` still draws is covered by `tests/check.py` (icon-512 equals the Play icon, make-icons draws from `rlx_art`). The committed Android launcher mipmaps were made with these functions by code that is not in the repo; to draw them again, take `tools/rlx_art.py` from `f20cbe7`.
+
+Ruling: delete although they may be the only written recipe for the masked launcher icons — the mipmaps are committed and git keeps the functions — cost if wrong: one `git show f20cbe7:tools/rlx_art.py`.
+
 ## 2026-12-22: Restructure lane 2, media kit, token pairs, lean report (no row)
 
 Models that ran: one cloud session (Claude Sonnet), no agents, no separate reviewer.
