@@ -43,6 +43,8 @@ jobs:
       HAS_UPLOAD_KEY: ${{ secrets.RLX_KEYSTORE_B64 != '' && secrets.RLX_KEYSTORE_PASSWORD != '' && secrets.RLX_KEY_ALIAS != '' && secrets.RLX_KEY_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       # The Gradle wrapper jar in git must be one Gradle published (row X36), before anything runs it.
       - name: Validate the Gradle wrapper
@@ -164,6 +166,8 @@ jobs:
             back: gesture
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:

@@ -1,7 +1,7 @@
 # Gate config. Format: toolkit gate/README.md. First version by toolkit `template/adopt.py`, from the tracked files.
 # One step: commands.check of the profile. A docs-only change runs nothing; a change of each other file runs all of it.
 [gate]
-docs = ["**/*.md", "docs/**", "portfolio/**", "backlog/**", "marketing/**", ".agent/**", ".agents/**", ".claude/**", "scripts/guard/**", "scripts/release/**", ".copier-answers.yml", ".gitignore", "media.toml", "media.lock", "fastlane/**"]
+docs = ["**/*.md", "docs/**", "portfolio/**", "backlog/**", "marketing/**", ".agent/**", ".agents/**", ".claude/**", "scripts/guard/**", "scripts/release/**", ".copier-answers.yml", ".gitignore", ".gitleaksignore", "media.toml", "media.lock", "fastlane/**"]
 # design/tokens.json is not a doc: a change of it must run the checks. design/*.md is, by **/*.md.
 # Each file here runs the checks: it ships, it is built into the app, or a check reads it.
 force = ["package.json", "package-lock.json", "requirements.txt", ".github/**", "design/**", "*.html", "*.webmanifest", "*.js", "tests/**", "tools/**", ".nojekyll", "docs/play/ic-play-512.png", "android-app/**", "games/**", "hub/**", "icons/**", "shared/**"]

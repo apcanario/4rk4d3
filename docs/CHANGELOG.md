@@ -16,6 +16,7 @@ Models that ran: one cloud session, no agents, no separate reviewer (not named h
 - Gate: `sh tests/all.sh` (all six checks and the new token check) runs when a change can break something; a docs-only change runs nothing. `requirements.txt` gives the runner Playwright 1.63.0 and Pillow. About 3 minutes. No nightly run.
 - Board: `docs/BACKLOG.md` to one file per row in `backlog/`. Before: 20 rows (8 done, 12 proposed). After: 23 files, the 20 and three new ones (release line, signing secrets, ruleset). No line lost. 9 done, 1 ready, 12 waiting, 1 inbox.
 - Tokens: `shared/tokens.css` is built and checked by `tools/tokens.mjs` (no `$TOOLKIT`); `tests/tokens.test.mjs` keeps the part for `shared/tokens.values.js`. Both built files are the same, byte for byte. The Android workflow runs both checks.
+- First CI run: two findings. `android.yml`: `persist-credentials: false` on both checkouts (zizmor). `.gitleaksignore`: one line, a false alarm on the hash of `tools/tokens.mjs` in `.agent/guard.lock`.
 - `tests/check.py`: the new folders and files that do not ship are named one by one; each shipped page must link `shared/tokens.css`; new part `hub-first-frame`.
 - Repaired: a first frame earlier than the hub's start gave a negative clock (`index.html`, one line). sw.js rlx-v35 to rlx-v36.
 - GitHub Pages serves the new root files (`.agent/`, `scripts/`, `backlog/`, `marketing/`, `requirements.txt`, `.copier-answers.yml`) as public addresses. The repo is public, and none holds a secret. The service worker caches the same files as before.
