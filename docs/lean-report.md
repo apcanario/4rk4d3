@@ -173,3 +173,16 @@ The 15 findings of priority 20 or more, each searched by name in the code, the t
 | `cloneWorld` | false | `tests/check.py` calls it | |
 
 Findings under priority 20 are not checked.
+
+## Rows worked (2026-12-22, step H3)
+
+The tables above are the measurement before these rows.
+
+| row | result | lines before and after |
+|---|---|---|
+| L1, L2 | true; shared code is `tools/rlx_teaser.py` | 206 to 114 |
+| L3 to L7 | true; five functions removed from `tools/rlx_art.py` | 260 to 215 |
+| L8 | true; `cueBall` removed | 302 to 301 |
+| L9 | true; `trapOn` removed | 272 to 270 |
+
+No false positive. New and unread since L9: `TRAP_AMOUNT`, `TRAP_AMOUNT_DARK`, `trapAmount` in `shared/tokens.js` (no row).

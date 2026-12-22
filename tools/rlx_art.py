@@ -208,53 +208,8 @@ def draw_foreground(g, V, o=0):
         g.put(x, y, c)
 
 
-def draw_mono(g, V, o=0, colour="#FFFFFF"):
-    boat = {(x, y) for x, y, _ in boat_pixels(V, o)}
-    gap = {(x + dx, y + dy) for x, y in boat for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
-    for p in sun_pixels(V, o):
-        if p not in gap:
-            g.put(*p, colour)
-    for p in boat:
-        g.put(*p, colour)
-
-
 def full_icon(V):
     g = Grid(V, V)
     draw_background(g, V)
     draw_foreground(g, V)
     return g
-
-
-# ---- masks on the grid (pixel steps, no antialiasing) ----
-
-def mask_circle(n):
-    c, r = n / 2, n / 2
-    return lambda x, y: (x + 0.5 - c) ** 2 + (y + 0.5 - c) ** 2 <= r * r
-
-
-def mask_rounded(n, rr):
-    def f(x, y):
-        cx = min(max(x + 0.5, rr), n - rr)
-        cy = min(max(y + 0.5, rr), n - rr)
-        return (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= rr * rr
-    return f
-
-
-def mask_squircle(n, p=4):
-    c = n / 2
-    return lambda x, y: abs((x + 0.5 - c) / c) ** p + abs((y + 0.5 - c) / c) ** p <= 1
-
-
-def apply_mask(g, inside, rim=None):
-    out = Grid(g.w, g.h)
-    for y in range(g.h):
-        for x in range(g.w):
-            if inside(x, y):
-                out.px[x, y] = g.px[x, y]
-    if rim:
-        for y in range(g.h):
-            for x in range(g.w):
-                if inside(x, y) and any(not (0 <= x + dx < g.w and 0 <= y + dy < g.h) or not inside(x + dx, y + dy)
-                                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                    out.put(x, y, rim)
-    return out
