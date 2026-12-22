@@ -16,4 +16,4 @@ next = "docs/NEXT.md"
 
 [budget]
 full_minutes = 0                 # empty: no source; there is no full run
-code_lines = 0                   # empty: no source; 0 = no budget
+code_lines = 7295                # docs/lean-report.md, 2026-12-22: 6947 lines plus 5 %

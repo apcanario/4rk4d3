@@ -26,3 +26,13 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 - Tag `v1` is missing: the session's proxy refused tag pushes and the GitHub API write. Branch `archive/v1` holds the same commit (`b8209ba`). From a computer: `git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bricks, Catch, Putt, Stack, Glide)" b8209ba && git push origin v1`.
 - Play listing: `docs/play/` screenshots and listing text name five games and are stale. Not redone (the Play account is on hold).
 - Phone: the living hub (`hub/life.js`, `LIFE`): pace, too busy or too calm, battery.
+- L1 (lean report, priority 21): `tools/social-teaser-story.py` lines 1-25 copy the header of `social-teaser-post.py`; share it.
+- L2 (lean report, priority 21): `tools/social-teaser-story.py` lines 27-64 copy the drawing code of `social-teaser-post.py`; share it.
+- L3 (lean report, priority 20): `apply_mask` in `tools/rlx_art.py` has no caller. Before a delete: it may be the only recipe for the masked launcher icons.
+- L4 (lean report, priority 20): `draw_mono` in `tools/rlx_art.py` has no caller. Same note as L3 (monochrome icon).
+- L5 (lean report, priority 20): `mask_rounded` in `tools/rlx_art.py` has no caller. Same note as L3.
+- L6 (lean report, priority 20): `mask_circle` in `tools/rlx_art.py` has no caller. Same note as L3.
+- L7 (lean report, priority 20): `mask_squircle` in `tools/rlx_art.py` has no caller. Same note as L3.
+- L8 (lean report, priority 20): delete `cueBall` in `games/pool/sim.js`; nothing reads it (a shipped file: bump `sw.js`).
+- L9 (lean report, priority 20): delete `trapOn` in `shared/tokens.js`; nothing reads it (a shipped file: bump `sw.js`).
+- L10 (duplicates of the toolkit): `tools/make-icons.py` with `tools/rlx_art.py`, `tools/social-teaser-*.py` with `tools/rlx_font.py`, and `tests/contrast.mjs` stay. The media kit cannot draw from code, and `tokens/contrast.py` has no delta E or edge rule. The kit also has no init script to seed `Math.random`, so Pool's screenshot differs between runs. Remove each when the kit can do its work.
