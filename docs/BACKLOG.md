@@ -24,6 +24,7 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 
 ## Proposed
 
+- Bug: `hub/life.js` throws when the first frame time is earlier than the hub's start (`tm` below 0 gives a negative gull sprite index). Found 2026-12-22 (G4); on main before it.
 - Phone: pull length for full power (`pullCapPx` 20 in `games/pool/pool.js`): does 20 logical px (about 53 CSS px) feel like little thumb travel?
 - Phone: break strength (`launchSpeed` 300): does a full pull break the rack hard enough, not too hard?
 - Phone: how long balls roll (`decel` 38): too long a wait before the next shot, or too short?

@@ -17,8 +17,14 @@ export function valuesModule(doc = JSON.parse(readFileSync(new URL('design/token
   const sets = doc.$extensions[NS].targets.map(({ set }) => {
     const all = {};
     for (const tier of Object.keys({ ...base, ...doc.sets[set] })) Object.assign(all, base[tier], doc.sets[set][tier]);
+    // An alias ({tier.name}) with no spelling of its own takes the value it points at.
+    const spelled = (t, seen = new Set()) => {
+      const alias = /^\{[\w-]+\.([\w-]+)\}$/.exec(t?.$value);
+      if (t?.$extensions?.[NS]?.css !== undefined || !alias || seen.has(alias[1])) return t?.$extensions?.[NS]?.css;
+      return spelled(all[alias[1]], seen.add(alias[1]));
+    };
     const lines = Object.entries(all).map(([name, t]) => {
-      const css = t.$extensions?.[NS]?.css;
+      const css = spelled(t);
       // Only plain colours: the JS mixes read #RRGGBB and nothing else.
       if (!/^#[0-9A-Fa-f]{6}$/.test(css)) throw new Error(`${set} ${name}: the css spelling must be #RRGGBB`);
       return `    '${name}': '${css}',\n`;
