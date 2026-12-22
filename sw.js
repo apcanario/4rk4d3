@@ -5,13 +5,15 @@
 // file under the new name, takes over at once and deletes the old caches.
 // The next launch runs the new files. Add any new shipped file to FILES.
 
-const VERSION = 'rlx-v34';
+const VERSION = 'rlx-v35';
 
 const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
   './shared/tokens.js',
+  './shared/tokens.values.js',
+  './shared/tokens.css',
   './shared/theme.css',
   './shared/pixel.js',
   './shared/haptics.js',

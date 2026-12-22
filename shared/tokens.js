@@ -1,7 +1,8 @@
 // RLX design tokens (PLAN §3, with the B4 contrast pass: see docs/CHANGELOG.md,
 // 2026-11-25, for the values changed from PLAN §3; and the dark theme of row
-// D1, PLAN §3 "Dark theme" and §6g). Mirrored in shared/theme.css; keep both
-// in step. No page or game has colour literals.
+// D1, PLAN §3 "Dark theme" and §6g). The colour values are in design/tokens.json;
+// tokens.values.js (here) and tokens.css (the page) are built from it
+// (npm run tokens). No page or game has colour literals.
 //
 // Two sets, LIGHT and DARK. The phone's prefers-color-scheme picks one (row
 // D1: no toggle, nothing stored); tokens() returns it. COLORS, DUSK,
@@ -11,93 +12,83 @@
 // colours of its own (a sprite, a cached background) rebuilds them on
 // onThemeChange().
 
+import { VALUES } from './tokens.values.js';
+
 export const LOGICAL_WIDTH = 135;
 
-const LIGHT_COLORS = Object.freeze({
-  skyTop: '#FFF7EC',
-  skyBottom: '#FFCDC0',
-  coral: '#F05A68', // paddle, hull, hub card frames (each with its edge all round)
-  blue: '#436495', // ball, nasty ones (B4: was #4A6FA5)
-  ink: '#30486B', // small lettering, control edges on the sea (B4: new, the blue deepened)
-  card: '#A0D0E8', // the value of brick row 9; drew the back control and SOON tag, both gone since X1 (kept, unused)
-  sail: '#A0D0E8', // the sail (B4: was the sun token, the same colour as the sun)
-  keel: '#241E38', // the hull's rows below the horizon, the hub cards' outer edge, Putt's hole (B4 review: a deep plum that clears every sea band)
-  glint: '#FFA2CE', // the sky-event glint and the spray under a leaping fish (B4 review: was white; brick row 7's pink)
-  inkCloud: '#483080', // the ink cloud, mixed INK_CLOUD_AMOUNT into the sea (B4 review: was the blue's shade at 0.35)
-  sun: '#FFF4D6', // the sun; in dark, the moon
-  cloud: '#FFFFFF',
-  white: '#FFFFFF', // D1: splash and spray tops, Catch's bite bits, Putt's pull ring and the hole rim's mix (they drew the cloud token, white in light)
-  shadeTarget: '#783C5A', // shade() mixes toward it; also Putt's trap dots and drop shade
-  edgeTarget: '#783C5A', // D1: edge() mixes toward it (in light the same as shadeTarget, as before)
-  star: '#FFFFFF',
-  sand: '#FFE6D2', // D1: new, for rows U2 and A1; U2: Putt's sand ground and its sandbanks
-  wetSand: '#FFCFBA', // D1: new, for rows U2 and A1; U2: the sandbanks' bottom row
-  foam: '#FFFAF3', // D1: new, foam and lines for rows U2 and A1; U2: the sandbanks' pale edge, the ball on a sea level
-  shallow: '#84C4DE', // U2: Putt's sea-level ground (the shallow sea), at sunset
-  deep: '#3A5A8C', // U2: deep water on a sea level
-  trapTint: '#FFA38C', // U2: a sand-level trap is the ground mixed SAND_TRAP_AMOUNT toward it (brick row 4's peach)
-  sandWall: '#F4A98C', // A1: Glide's darker sand band along the walls, and its sandcastles
-  courtLine: '#F4A98C', // A1: Glide's dashed centre line and circle
-  poolRing: '#A17588', // v2: Pool's 1 px pocket ring; foam moved 0.70 toward edgeTarget so it reaches 3:1 on the sand (foam alone is 1.16)
-});
+// The colours of COLORS, in order. Their values are in design/tokens.json.
+const COLOR_NAMES = Object.freeze([
+  'skyTop',
+  'skyBottom',
+  'coral', // paddle, hull, hub card frames (each with its edge all round)
+  'blue', // ball, nasty ones (B4: was #4A6FA5)
+  'ink', // small lettering, control edges on the sea (B4: new, the blue deepened)
+  'card', // the value of brick row 9; drew the back control and SOON tag, both gone since X1 (kept, unused)
+  'sail', // the sail (B4: was the sun token, the same colour as the sun)
+  'keel', // the hull's rows below the horizon, the hub cards' outer edge, Putt's hole (B4 review: a deep plum that clears every sea band)
+  'glint', // the sky-event glint and the spray under a leaping fish (B4 review: was white; brick row 7's pink)
+  'inkCloud', // the ink cloud, mixed INK_CLOUD_AMOUNT into the sea (B4 review: was the blue's shade at 0.35)
+  'sun', // the sun; in dark, the moon
+  'cloud',
+  'white', // D1: splash and spray tops, Catch's bite bits, Putt's pull ring and the hole rim's mix (they drew the cloud token, white in light)
+  'shadeTarget', // shade() mixes toward it; also Putt's trap dots and drop shade
+  'edgeTarget', // D1: edge() mixes toward it (in light the same as shadeTarget, as before)
+  'star',
+  'sand', // D1: new, for rows U2 and A1; U2: Putt's sand ground and its sandbanks
+  'wetSand', // D1: new, for rows U2 and A1; U2: the sandbanks' bottom row
+  'foam', // D1: new, foam and lines for rows U2 and A1; U2: the sandbanks' pale edge, the ball on a sea level
+  'shallow', // U2: Putt's sea-level ground (the shallow sea), at sunset
+  'deep', // U2: deep water on a sea level
+  'trapTint', // U2: a sand-level trap is the ground mixed SAND_TRAP_AMOUNT toward it (brick row 4's peach)
+  'sandWall', // A1: Glide's darker sand band along the walls, and its sandcastles
+  'courtLine', // A1: Glide's dashed centre line and circle
+  'poolRing', // v2: Pool's 1 px pocket ring; foam moved 0.70 toward edgeTarget so it reaches 3:1 on the sand (foam alone is 1.16)
+]);
 
 // The same beach at night (PLAN §3 Dark theme). Values moved from the §3
-// starting values by the contrast check are listed in PLAN §6g.
-const DARK_COLORS = Object.freeze({
-  skyTop: '#141026',
-  skyBottom: '#3A2152',
-  coral: '#FF7385',
-  blue: '#6C8AB1', // §3 #8FB8E8, moved 0.26 toward #0A0714: the ball clears the moon, a cloud and Putt's sand and trap
-  ink: '#CDD6FF',
-  card: '#A0D0E8', // derived: brick row 9, as in light (unused)
-  sail: '#A0D0E8', // derived: unchanged, it clears the night sky
-  keel: '#8B898F', // §3 #0A0714, moved 0.525 toward white: the hull's rows below the horizon clear the night sea (and Putt's hole its sand)
-  glint: '#FFA2CE',
-  inkCloud: '#4F2A8F', // derived: the light #483080 moved 0.12 toward #8000FF, so the inked night sea differs from it by delta E 20
-  sun: '#FFE9C9', // the moon
-  cloud: '#463566', // §3 #4C3A6E, moved 0.09 toward #0A0714: the ball clears a cloud as well as the moon
-  white: '#FFFFFF',
-  shadeTarget: '#0A0714',
-  edgeTarget: '#0A0714', // PLAN §3 offered #0A0714 or white per piece: every piece's fill clears the night ground, so the edge is picked for the light grounds (the moon, the next floor)
-  star: '#FFFFFF',
-  sand: '#2B2142',
-  wetSand: '#3B2C58',
-  foam: '#CDD6FF',
-  shallow: '#24406B', // U2: sea band 1's night value
-  deep: '#05060D', // U2: near black, so it clears the night sea by delta E 20 at dusk
-  trapTint: '#7A1E3A', // U2: a deep rust, so the trap stays dark enough for the ball and hole yet differs from the night sand
-  sandWall: '#56437F', // A1: a lighter violet than the night sand (the band and the castles differ from it by delta E 20)
-  courtLine: '#CDD6FF', // A1: the night lines, as foam (PLAN §3: foam and lines #CDD6FF)
-  poolRing: '#CDD6FF', // v2: Pool's pocket ring, foam (10.5 on the night sand: no move needed)
-});
+// starting values by the contrast check are listed in PLAN §6g. Notes:
+//   blue: §3 #8FB8E8, moved 0.26 toward #0A0714: the ball clears the moon, a cloud and Putt's sand and trap
+//   card: derived: brick row 9, as in light (unused)
+//   sail: derived: unchanged, it clears the night sky
+//   keel: §3 #0A0714, moved 0.525 toward white: the hull's rows below the horizon clear the night sea (and Putt's hole its sand)
+//   inkCloud: derived: the light #483080 moved 0.12 toward #8000FF, so the inked night sea differs from it by delta E 20
+//   sun: the moon
+//   cloud: §3 #4C3A6E, moved 0.09 toward #0A0714: the ball clears a cloud as well as the moon
+//   edgeTarget: PLAN §3 offered #0A0714 or white per piece: every piece's fill clears the night ground, so the edge is picked for the light grounds (the moon, the next floor)
+//   shallow: U2: sea band 1's night value
+//   deep: U2: near black, so it clears the night sea by delta E 20 at dusk
+//   trapTint: U2: a deep rust, so the trap stays dark enough for the ball and hole yet differs from the night sand
+//   sandWall: A1: a lighter violet than the night sand (the band and the castles differ from it by delta E 20)
+//   courtLine: A1: the night lines, as foam (PLAN §3: foam and lines #CDD6FF)
+//   poolRing: v2: Pool's pocket ring, foam (10.5 on the night sand: no move needed)
 
 // Dusk (PLAN §2b): the end of the exit ramp. Bricks, paddle, ball and
 // lettering keep their colours; only the sky, the sea and the sun change.
-const LIGHT_DUSK = Object.freeze({
-  skyTop: '#CDB8E0',
-  skyBottom: '#F0A9A6',
-  seaBands: Object.freeze(['#6FA3C4', '#5F93B8', '#5083AB']),
-  sand: '#E6CBD8', // U2: Putt's sand ground at dusk
-  shallow: '#A6BCDD', // U2: Putt's sea-level ground at dusk (stays light: the pale ball's coral edge needs a light ground)
-});
-const DARK_DUSK = Object.freeze({
-  skyTop: '#0C0918',
-  skyBottom: '#241436',
-  seaBands: Object.freeze(['#1A2F52', '#162849', '#132140']),
-  sand: '#1E1730', // U2
-  shallow: '#1A2F52', // U2: sea band 1's dark dusk value
+// sand (U2): Putt's sand ground at dusk. shallow (U2): Putt's sea-level ground
+// at dusk (light: stays light, the pale ball's coral edge needs a light ground;
+// dark: sea band 1's dark dusk value).
+
+const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+const numbered = (v, stem, n) => Object.freeze(Array.from({ length: n }, (_, i) => v[`${stem}-${i + 1}`]));
+const colorsOf = (v) => Object.freeze(Object.fromEntries(COLOR_NAMES.map((k) => [k, v[kebab(k)]])));
+const duskOf = (v) => Object.freeze({
+  skyTop: v['dusk-sky-top'],
+  skyBottom: v['dusk-sky-bottom'],
+  seaBands: numbered(v, 'dusk-sea', 3),
+  sand: v['dusk-sand'],
+  shallow: v['dusk-shallow'],
 });
 
-// Brick rows, top to bottom (dark: unchanged, PLAN §3).
-const LIGHT_BRICKS = Object.freeze([
-  '#F05A68', '#F77476', '#FF8C7A', '#FFA38C', '#FF96B2',
-  '#F57DA8', '#FFA2CE', '#78B4D8', '#A0D0E8',
-]);
-const DARK_BRICKS = LIGHT_BRICKS;
-
+const LIGHT_COLORS = colorsOf(VALUES.light);
+const DARK_COLORS = colorsOf(VALUES.dark);
+const LIGHT_DUSK = duskOf(VALUES.light);
+const DARK_DUSK = duskOf(VALUES.dark);
+// Brick rows, top to bottom (dark: the same values, PLAN §3).
+const LIGHT_BRICKS = numbered(VALUES.light, 'brick', 9);
+const DARK_BRICKS = numbered(VALUES.dark, 'brick', 9);
 // Sea bands, horizon down.
-const LIGHT_SEA = Object.freeze(['#96D0E6', '#84C4DE', '#74B8D6']);
-const DARK_SEA = Object.freeze(['#24406B', '#1F3760', '#1C2F55']);
+const LIGHT_SEA = numbered(VALUES.light, 'sea', 3);
+const DARK_SEA = numbered(VALUES.dark, 'sea', 3);
 
 export const SKY_BANDS = 10;
 export const SHADE_AMOUNT = 0.38; // 35 to 40 percent toward shadeTarget (both themes)

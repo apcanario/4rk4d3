@@ -790,9 +790,9 @@ for (const THEME of [T.LIGHT, T.DARK]) {
 }
 
 {
-  // theme.css mirrors tokens.js: every token value and name is in both, the light set in :root and
-  // (row D1) the dark set in the prefers-color-scheme: dark block.
-  const css = read('shared/theme.css');
+  // tokens.css (built from design/tokens.json) mirrors tokens.js: every token value and name is in both, the light
+  // set in :root and (row D1) the dark set in the prefers-color-scheme: dark block.
+  const css = read('shared/tokens.css');
   const darkAt = css.indexOf('@media (prefers-color-scheme: dark)');
   const lightCss = css.slice(0, darkAt);
   const darkCss = css.slice(darkAt, css.indexOf('\n}\n', darkAt));
@@ -806,7 +806,7 @@ for (const THEME of [T.LIGHT, T.DARK]) {
   ];
   for (const [S, part, name] of [[T.LIGHT, lightCss, 'light'], [T.DARK, darkCss, 'dark']]) {
     const missing = want(S).filter(([k, v]) => !new RegExp(`--${k}:\\s*${v};`, 'i').test(part));
-    check(darkAt > 0 && missing.length === 0, `shared/theme.css mirrors every ${name} token in shared/tokens.js (${missing.map(([k, v]) => `--${k} ${v}`).join(', ') || 'all'})`);
+    check(darkAt > 0 && missing.length === 0, `shared/tokens.css mirrors every ${name} token in shared/tokens.js (${missing.map(([k, v]) => `--${k} ${v}`).join(', ') || 'all'})`);
   }
   // The live views read the active set; the default (no colour scheme, as in Node) is light.
   check(T.tokens() === T.LIGHT && T.COLORS.skyTop === T.LIGHT.COLORS.skyTop && T.BRICK_ROWS.length === 9 && T.SEA_BANDS[0] === T.LIGHT.SEA_BANDS[0],

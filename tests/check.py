@@ -44,7 +44,7 @@ SHIPPED_EXCLUDE = {"docs", "tools", "tests", ".git", "README.md", ".gitignore", 
                    "android-app", ".github", "privacy-policy.html",  # row P3: the app, its CI and the Pages-only policy page
                    "portfolio",  # the case study folder the portfolio site fetches; not shipped
                    "AGENTS.md", "CLAUDE.md", ".agent", ".claude",  # rules for the sessions that work here; not shipped
-                   "design",  # the token file read from shared/theme.css; not shipped
+                   "design",  # the token file shared/tokens.css and tokens.values.js are built from; not shipped
                    "package.json", "media.toml", "media.lock"}  # the shared media kit's scripts, config and hashes; not shipped
 FAILS = []
 
@@ -628,7 +628,7 @@ def static_checks():
     check(not re.search(r"SOON|HAPTICS|haptics|TOGGLE|TAG_", hub), "the hub has no SOON tile code and no haptics switch (row X1)")
 
     # Row D1: every colour is a token. No colour literal (hex, rgb(), hsl() or a CSS colour name) is drawn
-    # or set anywhere in the shipped hub and games outside shared/tokens.js and its mirror shared/theme.css;
+    # or set anywhere in the shipped hub and games outside shared/tokens.values.js and shared/tokens.css (both built from design/tokens.json);
     # the only others are the pages' theme-color metas, which must be the light and dark sky-top tokens,
     # and the manifest's colours, which stay the light sky-top (a manifest cannot switch).
     sets = json.loads(subprocess.run(["node", "--input-type=module", "-e",
@@ -641,16 +641,19 @@ def static_checks():
     # two keys of COLORS are also CSS colour names. catch.js colourOf() resolves them as COLORS[name] (a token), so
     # 'coral' (an item, the fish and the treat canopy: COLORS.coral) and 'blue' (the nasties: COLORS.blue) are
     # token names, not colours.
-    NAME_ALLOW = {"games/catch/sim.js": ("coral", "blue")}
+    # shared/tokens.js holds no value: it lists the keys of COLORS, three of which are also CSS colour names.
+    NAME_ALLOW = {"games/catch/sim.js": ("coral", "blue"), "shared/tokens.js": ("coral", "blue", "white")}
     offenders, metas_ok = [], True
     for f in sorted(files):
-        if not f.endswith((".js", ".html", ".css")) or f in ("shared/tokens.js", "shared/theme.css"):
+        if not f.endswith((".js", ".html", ".css")) or f in ("shared/tokens.values.js", "shared/tokens.css"):
             continue
         text = (ROOT / f).read_text()
         if f.endswith(".html"):
             metas = re.findall(r'<meta name="theme-color" content="([^"]+)" media="\(prefers-color-scheme: (light|dark)\)">', text)
             metas_ok &= sorted(metas) == sorted([(sets["light"], "light"), (sets["dark"], "dark")]) and '<meta name="color-scheme" content="light dark">' in text
             text = re.sub(r'<meta name="theme-color"[^>]*>', "", text)
+        if f == "shared/theme.css":
+            text = text.replace("-webkit-tap-highlight-color: transparent;", "")  # no highlight, not a colour of the look
         code = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
         hits_ = literal.findall(code)
         # A CSS colour name used as a value: fillStyle/strokeStyle/color/background strings in quotes.
@@ -663,7 +666,7 @@ def static_checks():
         hits_ += [m.group(2) for m in exact_name.finditer(code) if m.group(2).lower() not in NAME_ALLOW.get(f, ())]
         if hits_:
             offenders.append((f, hits_[:3]))
-    check(not offenders, f"no colour literal in the shipped hub, games or shared code outside tokens.js and theme.css (row D1) {offenders}")
+    check(not offenders, f"no colour literal in the shipped hub, games or shared code outside tokens.values.js and tokens.css (row D1) {offenders}")
     check(metas_ok, f"every page's theme-color follows the theme: light {sets['light']} and dark {sets['dark']} by media query, color-scheme light dark")
     check(manifest["background_color"] == manifest["theme_color"] == sets["light"], "the manifest's colours stay the light sky-top (a manifest cannot switch)")
     scheme = {p.relative_to(ROOT).as_posix() for p in shipped_js if "prefers-color-scheme" in re.sub(r"//.*", "", p.read_text())

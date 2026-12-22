@@ -6,6 +6,8 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 
 ## Done
 
+- Restructure G4 (2026-12-22): the colour values are built from `design/tokens.json` into `shared/tokens.css` and `shared/tokens.values.js`; no value changed. sw.js rlx-v35. Headless only.
+
 - L8, L9 (2026-12-22): `cueBall` removed from `games/pool/sim.js` (302 lines to 301) and `trapOn` from `shared/tokens.js` (272 to 270); nothing read them. sw.js rlx-v34. Headless only.
 
 - L3 to L7 (2026-12-22): `apply_mask`, `draw_mono`, `mask_rounded`, `mask_circle`, `mask_squircle` removed from `tools/rlx_art.py`; no caller. The icons and teasers it draws are unchanged, pixel for pixel. 260 lines to 215. The old recipe for the masked Android launcher icons is in git at `f20cbe7`. No shipped file changed.
