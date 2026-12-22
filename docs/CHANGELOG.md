@@ -2,6 +2,14 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-22: Restructure step G2, the design values in a token file (no row)
+
+Models that ran: one cloud session, no agents (not named, as above).
+
+`apcanario/toolkit` `tokens/extract.py` (pin b5efe14) read `shared/theme.css` into `design/tokens.json` and `design/tokens-report.md`. `extract.py --check`: PASS. Compared by name with `shared/tokens.js`, light and dark, 44 names each: 0 values disagree. The mix amounts exist only in `tokens.js` and are listed in the report, not in the token file. `tests/check.py`: `design` added to SHIPPED_EXCLUDE. No CSS, JS or template changed; nothing reads the token file yet.
+
+Rulings: the comparison is a section added by hand under the report — the extractor reads CSS only — cost if wrong: lost if the report is made again. Proposed semantic names not accepted — a person accepts them — cost if wrong: none.
+
 ## 2026-12-22: Restructure step D2, the standard set (no row)
 
 Models that ran: one cloud session, no agents. Not named here: that session may not write a model name into pushed files.
