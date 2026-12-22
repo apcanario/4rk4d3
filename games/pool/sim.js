@@ -80,7 +80,6 @@ export function newRack(world) {
 }
 
 export const speedOf = (b) => Math.hypot(b.vx, b.vy);
-export const cueBall = (world) => world.balls[0];
 export const anyMoving = (world) => world.balls.some((b) => !b.potted && (b.vx !== 0 || b.vy !== 0));
 /** True while the game still has something to do on its own: a ball moving, or a timer pending. */
 export const busy = (world) => anyMoving(world) || world.cueAt >= 0 || world.rackAt >= 0;

@@ -6,7 +6,9 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 
 ## Done
 
-- L3 to L7 (2026-12-22): `apply_mask`, `draw_mono`, `mask_rounded`, `mask_circle`, `mask_squircle` removed from `tools/rlx_art.py`; no caller. The icons and teasers it draws are unchanged, pixel for pixel. 261 lines to 218. The old recipe for the masked Android launcher icons is in git at `f20cbe7`. No shipped file changed.
+- L8, L9 (2026-12-22): `cueBall` removed from `games/pool/sim.js` (302 lines to 301) and `trapOn` from `shared/tokens.js` (272 to 270); nothing read them. sw.js rlx-v34. Headless only.
+
+- L3 to L7 (2026-12-22): `apply_mask`, `draw_mono`, `mask_rounded`, `mask_circle`, `mask_squircle` removed from `tools/rlx_art.py`; no caller. The icons and teasers it draws are unchanged, pixel for pixel. 260 lines to 215. The old recipe for the masked Android launcher icons is in git at `f20cbe7`. No shipped file changed.
 
 - L1, L2 (2026-12-22): the two teaser scripts draw from `tools/rlx_teaser.py`; both pictures unchanged, pixel for pixel. 206 lines to 114. No shipped file changed.
 
@@ -30,6 +32,4 @@ Rows are defined in docs/V2.md. Nothing is built that is not a row here. A done 
 - Tag `v1` is missing: the session's proxy refused tag pushes and the GitHub API write. Branch `archive/v1` holds the same commit (`b8209ba`). From a computer: `git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bricks, Catch, Putt, Stack, Glide)" b8209ba && git push origin v1`.
 - Play listing: `docs/play/` screenshots and listing text name five games and are stale. Not redone (the Play account is on hold).
 - Phone: the living hub (`hub/life.js`, `LIFE`): pace, too busy or too calm, battery.
-- L8 (lean report, priority 20): delete `cueBall` in `games/pool/sim.js`; nothing reads it (a shipped file: bump `sw.js`).
-- L9 (lean report, priority 20): delete `trapOn` in `shared/tokens.js`; nothing reads it (a shipped file: bump `sw.js`).
 - L10 (duplicates of the toolkit): `tools/make-icons.py` with `tools/rlx_art.py`, `tools/social-teaser-*.py` with `tools/rlx_font.py`, and `tests/contrast.mjs` stay. The media kit cannot draw from code, and `tokens/contrast.py` has no delta E or edge rule. The kit also has no init script to seed `Math.random`, so Pool's screenshot differs between runs. Remove each when the kit can do its work.

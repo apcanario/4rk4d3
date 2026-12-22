@@ -236,8 +236,6 @@ export const edge = (c, set) => mix(c, setOf(set).COLORS.edgeTarget, EDGE_AMOUNT
  * both the night sky and the moon (row D1).
  */
 export const line = (c, set) => mix(c, setOf(set).COLORS.edgeTarget, setOf(set).lineAmount);
-/** Putt's sand trap colour on a sand colour (both themes; the amount is the set's). */
-export const trapOn = (sand, set) => mix(sand, setOf(set).BRICK_ROWS[3], setOf(set).trapAmount);
 
 /**
  * Row U2: Putt's level colours at mix t (0 sunset .. 1 dusk) in the active set
