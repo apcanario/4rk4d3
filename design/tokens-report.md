@@ -125,3 +125,9 @@ Values that exist only in tokens.js (mix amounts and layout, so they cannot disa
 | inletLift | 0.46 | 0 |
 
 Other constants, the same in both themes: LOGICAL_WIDTH 135, SKY_BANDS 10, SHADE_AMOUNT 0.38, EDGE_AMOUNT 0.7, INK_CLOUD_AMOUNT 0.45.
+
+## Text and ground pairs (2026-12-22, restructure lane 2)
+
+**No pair is declared.** `theme.css` sets no `color` property and no page draws text (README, hard rules), so no token has the role of text. `.sr-only` is not seen. `contrast.py` therefore answers `FAIL no pairs declared` (exit 1): it measured nothing, and nothing is listed under 4.5:1. The contrast of the drawn pieces is measured by `tests/contrast.mjs`, `tests/bricks-sim.mjs` and `tests/check.py`. This section is added by hand; a new run of the extractor removes it.
+
+`extract.py --check design/tokens.json`: PASS.
