@@ -2,6 +2,16 @@
 
 One entry per session: date, row, the models that actually ran, what was built, review findings and fixes, anything deferred.
 
+## 2026-12-22: Restructure step D2, the standard set (no row)
+
+Models that ran: one cloud session, no agents. Not named here: that session may not write a model name into pushed files.
+
+The restructure run's order, Pedro away. Added: `.agent/profile.toml`, `AGENTS.md` (the router text of `apcanario/rdr`, byte for byte, the process line, pointers to the rule files here), `CLAUDE.md` (`@AGENTS.md`), `docs/NEXT.md`, `.claude/settings.json` with a SessionStart hook that prints it, `.agent/skills.lock` (no skills) and its check, and the session's prompt in `docs/archive/`. `tests/check.py`: the four new root entries added to SHIPPED_EXCLUDE, as `portfolio` was; without that the `sw.js` FILES check reports them as missing shipped files. No app file changed; sw.js cache unchanged.
+
+Decided: no process file was made (the repo has none; its rules are in `README.md` and `docs/`, left where they are). No rule here forbids a process from outside. No CI job.
+
+Rulings: `commands.check` is the five commands of README "Checks" — the only source — cost if wrong: a slow check. `paths.spec` is `docs/V2.md` — README names it the v2 spec — cost if wrong: one line. `docs/NEXT.md` says nothing is queued — the Queue is empty — cost if wrong: none.
+
 ## 2026-12-20: Privacy policy names the v2 games (no row)
 
 Models that ran: Claude Opus 5.5, a chat in the Learning Project, no agents. Pedro's direct order.
