@@ -1,0 +1,48 @@
+# The shared media kit (apcanario/toolkit media/, commit 577c78dff2d84cd4b6098051275fb0fe9d8b7424) takes the Play phone
+# screenshots. With a clone of it at $TOOLKIT and `pip install playwright==1.66.1`:
+#   npm run media:shots     (writes docs/play/screenshots/<name>-phone.png; the v1 pictures there stay)
+#   npm run media:lock      (writes media.lock again)    npm run media:check
+# No [icons] and no [cards]: tools/make-icons.py draws the icons from code, which the kit cannot do, and
+# the other store and social images have their own source. The lock only records those files.
+
+[app]
+dir = "."               # no build step
+
+[out]
+store = "docs/play/screenshots"
+cards = "docs/play/screenshots"   # no cards are configured; this keeps the lock from looking elsewhere
+lock = "media.lock"
+
+[sizes.phone]           # 1080x1920, 9:16 (Play refuses a long side over twice the short one)
+width = 360
+height = 640
+scale = 3
+to = ["store"]
+
+[lock]
+include = [
+  "android-app/android/app/src/main/res/mipmap-*/*.png",
+  "icons/*.png",
+  "docs/play/*.png",
+  "docs/play/*.jpg",
+  "docs/social/*.png",
+  "portfolio/shots/*",
+]
+
+[[screens]]
+name = "1-hub"
+route = "/index.html"
+wait = "#screen[data-grid]"
+sizes = ["phone"]
+
+[[screens]]
+name = "2-bricks"
+route = "/games/bricks/index.html"
+wait = "canvas"
+sizes = ["phone"]
+
+[[screens]]
+name = "3-pool"
+route = "/games/pool/index.html"
+wait = "canvas"
+sizes = ["phone"]

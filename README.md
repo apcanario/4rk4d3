@@ -23,6 +23,7 @@ v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is
 - `android-app/`: the Capacitor shell with these files bundled (`tools/build-www.mjs` copies `sw.js` FILES). Build and release: `docs/PLAY.md`; CI: `.github/workflows/android.yml`.
 - `docs/play/`, `docs/social/`, `privacy-policy.html`: store listing and teasers (the Play screenshots and text are still v1).
 - `tools/`, `tests/`: helper scripts and tests, not shipped.
+- `media.toml`, `media.lock`, `package.json`: the shared media kit (`apcanario/toolkit` `media/`), not shipped. With a clone at `$TOOLKIT`: `npm run media:shots` takes the Play phone screenshots (hub, Bricks, Pool), `media:check` checks the pictures against the lock, `media:lock` writes it again. Pool's colours and sand specks are random, so its picture differs between runs.
 
 All paths are relative, so the site works at a domain root or under `/4rk4d3/`.
 
