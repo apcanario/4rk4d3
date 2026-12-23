@@ -48,7 +48,7 @@ SHIPPED_EXCLUDE = {"docs", "tools", "tests", ".git", "README.md", ".gitignore", 
                    "package.json", "media.toml", "media.lock",  # the shared media kit's scripts, config and hashes; not shipped
                    # The shared pipeline (apcanario/toolkit): guard and release scripts, board, the gate's Python
                    # packages, template files, the gate's local ledger, the Play listing and notes of a release; not shipped.
-                   "scripts", "backlog", "marketing", "requirements.txt", ".copier-answers.yml", ".gate", "fastlane", ".gitleaksignore"}
+                   "scripts", "backlog", "marketing", "requirements.txt", ".copier-answers.yml", ".gate", "fastlane", ".gitleaksignore", ".gitleaks.toml"}
 FAILS = []
 
 
