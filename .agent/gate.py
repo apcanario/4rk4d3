@@ -28,6 +28,7 @@ import time
 import tomllib
 
 LEDGER = os.path.join(".gate", "ledger.json")
+PROFILE = os.path.join(".agent", "profile.toml")
 UNIT = "unit"
 TYPECHECK = "typecheck"
 TIER = "GATE_TIER"
@@ -94,6 +95,42 @@ def one_program(cfg: dict) -> None:
                              "a script of the repo that runs each step (`npm test`, `sh tools/check.sh`).")
 
 
+def is_unittest(words: list) -> bool:
+    return any(words[i:i + 2] == ["-m", "unittest"] for i in range(len(words)))
+
+
+def can_exclude(cfg: dict) -> None:
+    """unit.slow and quarantine.tests reach the runner as `--exclude <file>` (vitest). unittest: see without()."""
+    if not cfg["unit"]["slow"] + cfg["quarantine"]["tests"]:
+        return
+    for key in ("related", "full"):
+        words = shlex.split(cfg["unit"].get(key) or "")
+        name = "pytest" if any(re.fullmatch(r"(.*/)?(pytest|py\.test)", w) for w in words) else \
+            "node --test" if "--test" in words and re.search(r"(^|/)node(\.exe)?$", words[0]) else ""
+        if name:
+            raise SystemExit(f"gate.toml: unit.slow and quarantine.tests cannot be left out of unit.{key}: `{name}` has no "
+                             "`--exclude`. They work with vitest and with `python3 -m unittest`. Skip the test in its "
+                             "own file when GATE_TIER is small, and empty the two lists.")
+
+
+def data_folders(repo: str) -> list:
+    """`paths.data` of the profile: folders with private data. They are docs, and no name of a file in them is printed."""
+    try:
+        with open(os.path.join(repo, PROFILE), "rb") as fh:
+            got = tomllib.load(fh).get("paths", {}).get("data") or []
+    except FileNotFoundError:
+        return []
+    got = [got] if isinstance(got, str) else got
+    out = [str(d).removeprefix("./").strip("/") for d in got]
+    if any(d in ("", ".") or "*" in d or "\\" in d for d in out):
+        raise SystemExit('profile.toml: paths.data must name folders, as ["chats/", "search/"]')
+    return out
+
+
+def in_data(path: str, folders) -> bool:
+    return any(path == d or path.startswith(d + "/") for d in folders)
+
+
 def load_config(path: str) -> dict:
     with open(path, "rb") as fh:
         cfg = tomllib.load(fh)
@@ -107,6 +144,7 @@ def load_config(path: str) -> dict:
     smoke.setdefault("map", {})
     smoke.setdefault("default", [])
     smoke.setdefault("default_for", [])
+    smoke.setdefault("full_only", [])
     smoke.setdefault("timeout_minutes", 35)
     cfg.setdefault("seed", {}).setdefault("small", {})
     q = cfg.setdefault("quarantine", {})
@@ -114,35 +152,88 @@ def load_config(path: str) -> dict:
     q.setdefault("tests", [])
     cfg["unit"].setdefault("slow", [])
     unknown = [p for globs_parts in smoke["map"].values() for p in globs_parts if p not in smoke["parts"]]
-    unknown += [p for p in smoke["default"] + q["parts"] if p not in smoke["parts"]]
+    unknown += [p for p in smoke["default"] + smoke["full_only"] + q["parts"] if p not in smoke["parts"]]
     if unknown:
         raise SystemExit(f"gate.toml names parts that are not in smoke.parts: {sorted(set(unknown))}")
+    if cfg["unit"].get("map") and not cfg["unit"].get("related"):
+        raise SystemExit("gate.toml: unit.map has no effect without unit.related: the tests that it names would not run. "
+                         "Set unit.related to the command that takes test files (`npx vitest related --run`, "
+                         "`python3 -m unittest`), or name a part for these files in smoke.map")
+    if smoke["parts"] and set(smoke["parts"]) <= set(smoke["full_only"]) and not cfg["unit"].get("full"):
+        raise SystemExit("gate.toml: smoke.full_only names every part and there is no unit.full, so the row gate would run "
+                         "nothing. Set unit.full, or take a part out of smoke.full_only")
+    can_exclude(cfg)
     return cfg
 
 
 # ---------------------------------------------------------------- git
 
 def git(repo: str, *args: str) -> str:
-    return subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", "-C", repo, *args], check=True, capture_output=True, encoding="utf-8",
+                          errors="surrogateescape").stdout
 
 
 def changed_files(repo: str, base: str) -> list:
     """Files that differ between <base> and the working tree, staged or not, plus untracked files."""
-    got = git(repo, "diff", "--name-only", "--no-renames", base).splitlines()
-    got += git(repo, "ls-files", "--others", "--exclude-standard").splitlines()
+    got = git(repo, "diff", "--name-only", "-z", "--no-renames", base).split("\0")     # -z: no name comes in quotes
+    got += git(repo, "ls-files", "-z", "--others", "--exclude-standard").split("\0")
     return sorted({f for f in got if f})
 
 
 def repo_files(repo: str) -> list:
-    return sorted(set(git(repo, "ls-files", "--cached", "--others", "--exclude-standard").splitlines()))
+    return sorted({f for f in git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0") if f})
 
 
 # ---------------------------------------------------------------- plan
 
-def make_plan(cfg: dict, changed: list, full: bool = False, only_part: str | None = None) -> dict:
+def without(cmd: str, tests: list) -> str:
+    """The unit command with some test files left out. unittest has no `--exclude`: this file then runs it."""
+    if not tests:
+        return cmd
+    flags = "".join(" --exclude " + shlex.quote(t) for t in tests)
+    words = shlex.split(cmd)
+    if not is_unittest(words):
+        return cmd + flags
+    at = next(i for i in range(len(words)) if words[i:i + 2] == ["-m", "unittest"])
+    return shlex.join([*words[:at], os.path.abspath(__file__), "unittest"]) + flags + " -- " + shlex.join(words[at + 2:])
+
+
+def run_unittest(argv: list) -> int:
+    """`gate.py unittest --exclude <file or glob>... -- <the arguments of python -m unittest>`"""
+    import unittest
+    at = argv.index("--")
+    globs, here = argv[2:at:2], os.path.realpath(os.getcwd())
+
+    def out(path):
+        name = os.path.relpath(os.path.realpath(path), here).replace(os.sep, "/")
+        if matches(name, globs):
+            print(f"gate: left out: {name}", file=sys.stderr, flush=True)
+            return True
+        return False
+
+    class Loader(unittest.TestLoader):
+        def _match_path(self, path, full_path, pattern):       # discovery: an excluded file is not even imported
+            return super()._match_path(path, full_path, pattern) and not out(full_path)
+
+        def loadTestsFromModule(self, module, *args, **kw):    # a file or a module that is named
+            if getattr(module, "__file__", None) and out(module.__file__):
+                return self.suiteClass()
+            return super().loadTestsFromModule(module, *args, **kw)
+
+    sys.path[0] = os.getcwd()                                  # as `python -m` has it
+    unittest.main(module=None, argv=["python -m unittest", *argv[at + 1:]], testLoader=Loader())
+    return 0
+
+
+def make_plan(cfg: dict, changed: list, full: bool = False, only_part: str | None = None, data: tuple | list = ()) -> dict:
     g, smoke, unit, q = cfg["gate"], cfg["smoke"], cfg["unit"], cfg["quarantine"]
-    plan = {"changed": changed, "kind": None, "typecheck": None, "unit": None, "parts": [],
-            "quarantined": [], "seed": {}, "build": None, "reasons": {}, "unlisted": []}
+    hidden = {f for f in changed if in_data(f, data)}          # counted, never named
+
+    def say(files):
+        return ", ".join(dict.fromkeys("a file in a data folder" if f in hidden else f for f in files))
+    shown = [f for f in changed if f not in hidden] + ([f"({len(hidden)} in the data folders)"] if hidden else [])
+    plan = {"changed": shown, "kind": None, "typecheck": None, "unit": None, "parts": [],
+            "quarantined": [], "seed": {}, "build": None, "reasons": {}, "unlisted": [], "full_only": []}
     if full:
         plan["kind"] = "full"
         parts = [only_part] if only_part else list(smoke["parts"])
@@ -156,7 +247,7 @@ def make_plan(cfg: dict, changed: list, full: bool = False, only_part: str | Non
     else:
         by_path = unit.get("map", {})
         mapped = list(by_path) + list(smoke["map"])
-        code = [f for f in changed if not matches(f, g["docs"]) or matches(f, mapped)]
+        code = [f for f in changed if not (f in hidden or matches(f, g["docs"])) or matches(f, mapped)]
         if not code:
             plan["kind"] = "nothing"
             return plan
@@ -168,7 +259,7 @@ def make_plan(cfg: dict, changed: list, full: bool = False, only_part: str | Non
         if forced:
             plan["kind"] = "force"
             for p in smoke["parts"]:
-                reasons[p] = ["force: " + ", ".join(forced)]
+                reasons[p] = ["force: " + say(forced)]
             plan["unit"] = unit.get("full")
         else:
             plan["kind"] = "related"
@@ -178,9 +269,10 @@ def make_plan(cfg: dict, changed: list, full: bool = False, only_part: str | Non
                 if not globs and matches(f, smoke["default_for"]):
                     hit = list(smoke["default"])
                 for p in hit:
-                    reasons.setdefault(p, []).append(f)
+                    if say([f]) not in reasons.setdefault(p, []):
+                        reasons[p].append(say([f]))
             # vitest related follows static imports only; a test that reads a file by path is named in unit.map
-            src = [f for f in code if matches(f, g["source"])]
+            src = [f for f in code if matches(f, g["source"]) and f not in hidden]
             src += sorted({t for f in code for glob, ts in by_path.items() if matches(f, [glob]) for t in ts} - set(src))
             if src and unit.get("related"):
                 plan["unit"] = unit["related"] + " " + " ".join(shlex.quote(f) for f in src)
@@ -196,17 +288,21 @@ def make_plan(cfg: dict, changed: list, full: bool = False, only_part: str | Non
         plan["seed"] = {TIER: "small", **cfg["seed"]["small"]}
     # quarantine: left out of the row gate, named in the plan; the full run still runs it
     held = [] if full else q["parts"]
+    later = [] if full else smoke["full_only"]
+    plan["full_only"] = [p for p in parts if p in later]
+    parts = [p for p in parts if p not in later]
     plan["quarantined"] = [p for p in parts if p in held]
     plan["parts"] = [p for p in parts if p not in held]
     # slow tests not yet on GATE_TIER, and quarantined tests: left out of the row gate, run in the full run
     if plan["unit"] and not full:
-        plan["unit"] += "".join(" --exclude " + shlex.quote(t) for t in unit["slow"] + q["tests"])
+        plan["unit"] = without(plan["unit"], unit["slow"] + q["tests"])
     if plan["parts"]:
         plan["build"] = smoke.get("build")
     if not (plan["parts"] or plan["unit"] or plan["typecheck"]):
         plan["kind"] = "nothing"
         if not full:       # listed only in gate.shared: it changes each fingerprint but starts no step
-            plan["shared_only"] = [f for f in code if matches(f, g["shared"])]
+            only = [f for f in code if matches(f, g["shared"])]
+            plan["shared_only"] = [say(only)] if only else []
     return plan
 
 
@@ -261,6 +357,9 @@ def execute(repo: str, cmd: str, env: dict, timeout: float | None) -> tuple:
         result = "pass" if ok else "fail"
     except subprocess.TimeoutExpired:
         result = "timeout"
+    except FileNotFoundError:                                  # words that guard.py knows
+        print(f"gate: command not found: {shlex.split(cmd)[0]}", flush=True)
+        result = "fail"
     return result, round(time.time() - t0, 1)
 
 
@@ -310,6 +409,9 @@ def run(repo: str, cfg: dict, plan: dict, fresh: bool) -> dict:
 # ---------------------------------------------------------------- main
 
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["unittest"]:                               # written by without(), not a command for a person
+        return run_unittest(argv)
     ap = argparse.ArgumentParser(prog="gate.py", description=__doc__.splitlines()[0])
     ap.add_argument("command", choices=["plan", "run"])
     ap.add_argument("--base", help="git ref to diff against (the commit before the row)")
@@ -326,10 +428,12 @@ def main(argv=None) -> int:
     if a.part and not a.full:
         ap.error("--part needs --full")
     changed = [] if a.full else changed_files(repo, a.base)
-    plan = make_plan(cfg, changed, full=a.full, only_part=a.part)
+    plan = make_plan(cfg, changed, full=a.full, only_part=a.part, data=data_folders(repo))
     if plan["unlisted"]:
         print(f"gate: note: not in any list of gate.toml: {', '.join(plan['unlisted'])}. "
               "List each one (gate.docs: it needs no test).", file=sys.stderr, flush=True)
+    if plan["full_only"]:
+        print(f"gate: note: only the full run has: {', '.join(plan['full_only'])}", file=sys.stderr, flush=True)
     if a.command == "plan":
         print(json.dumps(plan, indent=2))
         return 0

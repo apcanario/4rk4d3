@@ -4,6 +4,7 @@
     guard.py verify [--base <ref>] [--ci]   docs, files, board, secrets, workflows, row gate; exit 1 on a failure
     guard.py docs-check [--base <ref>]      only the docs check
     guard.py kind [--base <ref>]            code=true|false and workflows=true|false, for the workflow
+    guard.py install                        CI: the npm and pip packages and the browser that the row gate needs
     guard.py time --seconds <n>             CI: warn over 10 minutes of job gate, fail over 20
     guard.py here | stop | precompact       the session hooks
 """
@@ -24,7 +25,8 @@ LIMIT = 60          # seconds for one local verify; CI has the job's own time li
 TRIES = 3           # Stop: verify runs before it lets go
 SLOW, TOO_SLOW = 600, 1200    # seconds of the job `gate`: a warning, a failure
 NOT_SOURCE = ("docs/", "backlog/", "portfolio/", ".agent/", ".agents/", ".claude/", ".github/", "scripts/guard/",
-              ".copier-answers.yml")     # the last one is a file: written by `copier update`, read by no build
+              ".copier-answers.yml", ".gitleaks.toml", ".gitleaksignore")     # files that no build reads
+MISSING = "packages missing"
 NEW_LABEL = r'label "ubuntu-26\.04" is unknown'   # the pinned actionlint is older than the image
 PIN = re.compile(r"@[0-9a-f]{40}( +#.*)?")
 
@@ -50,6 +52,20 @@ def profile():
     return tomllib.loads(text) if text else {}
 
 
+def data_folders(prof):
+    """`paths.data`: folders with private data, as ["chats/", "search/"]. No name or line of a file in them is printed."""
+    got = prof.get("paths", {}).get("data") or []
+    got = [got] if isinstance(got, str) else got
+    out = [str(d).removeprefix("./").strip("/") for d in got]
+    if any(d in ("", ".") or "*" in d or "\\" in d for d in out):
+        raise SystemExit('guard: paths.data of .agent/profile.toml must name folders, as ["chats/", "search/"]')
+    return out
+
+
+def in_data(path, folders):
+    return any(path == d or path.startswith(d + "/") for d in folders)
+
+
 def base_ref(given=None):
     """CI gives the base. Locally: where this branch left origin/main."""
     if given:
@@ -62,8 +78,8 @@ def base_ref(given=None):
 
 
 def changed(base):
-    got = git("-c", "core.quotepath=off", "diff", "--name-only", "--no-renames", base).splitlines()
-    got += git("-c", "core.quotepath=off", "ls-files", "--others", "--exclude-standard").splitlines()
+    got = git("diff", "--name-only", "-z", "--no-renames", base).split("\0")       # -z: no name comes in quotes
+    got += git("ls-files", "-z", "--others", "--exclude-standard").split("\0")
     return sorted({f for f in got if f})
 
 
@@ -79,9 +95,81 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(PIN.sub("@PIN", text).encode()).hexdigest()
 
 
+# ---------- the packages that the checks need ----------
+
+def npm_folders(prof):
+    """The root when it has a lock file, and the folders of `paths.npm`, as ["kit/"]."""
+    more = prof.get("paths", {}).get("npm") or []
+    more = [str(f).removeprefix("./").strip("/") for f in ([more] if isinstance(more, str) else more)]
+    if any(not f or ".." in f.split("/") for f in more):
+        raise SystemExit("guard: paths.npm of .agent/profile.toml must name folders of this repo")
+    return ["."] * os.path.isfile("package-lock.json") + [f for f in more if f != "."]
+
+
+def install():
+    """On GitHub, before the row gate. Exit 1 at the first command that fails."""
+    def run(folder, *argv):
+        print(f"guard: {folder}$ {' '.join(argv)}", flush=True)
+        if subprocess.run([shutil.which(argv[0]) or argv[0], *argv[1:]], cwd=folder).returncode:
+            raise SystemExit(f"guard: failed in {folder}: {' '.join(argv)}")
+    browser = ("playwright", "install", "--with-deps", "chromium")
+    for folder in npm_folders(profile()):
+        if not os.path.isfile(f"{folder}/package-lock.json"):
+            raise SystemExit(f"guard: paths.npm names {folder}, which has no package-lock.json")
+        run(folder, "npm", "ci")
+        if os.path.isdir(f"{folder}/node_modules/playwright"):
+            run(folder, "npx", *browser)
+    if os.path.isfile("requirements.txt"):
+        run(".", "pip", "install", "-r", "requirements.txt")
+        if re.search(r"(?mi)^\s*(pytest-)?playwright\b", read("requirements.txt")):
+            run(".", "python3", "-m", *browser)
+    return 0
+
+
+def missing_packages(prof):
+    """The commands that this machine still needs: a new cloud session has a clone and no packages."""
+    out = []
+    for folder in npm_folders(prof):
+        try:
+            needs = any(k for k in json.loads(read(f"{folder}/package-lock.json") or "{}").get("packages", {}))
+        except (ValueError, AttributeError):
+            needs = False
+        if needs and not os.path.isdir(f"{folder}/node_modules"):
+            out.append("npm ci" if folder == "." else f"(cd {folder} && npm ci)")
+    from importlib import metadata
+    for line in read("requirements.txt").splitlines():
+        name = re.match(r"\s*([A-Za-z0-9][\w.-]*)", line)
+        if name and ";" not in line and "://" not in line:       # a marker or a URL: not judged here
+            try:
+                metadata.version(name.group(1))
+            except metadata.PackageNotFoundError:
+                out.append("pip install -r requirements.txt")
+                break
+    return " && ".join(out)
+
+
+def lacks_package(out):
+    """Does the output of a failed test say that a package or its program is not there? A missing file of the repo does not count."""
+    own = {part.removesuffix(".py") for f in git("ls-files", "-z").split("\0") for part in f.split("/")}
+    for name in re.findall(r"Cannot find (?:module|package) ['\"]([^'\"]+)['\"]", out):
+        if "node_modules" in name or not re.match(r"[./\\#~]|@/|[A-Za-z]:[/\\]|file:", name):      # `@/x`, `~/x`, `#x`: an alias
+            return True
+    if any(name.split(".")[0] not in own for name in re.findall(r"No module named ['\"]?([\w.]+)", out)):
+        return True
+    return bool(re.search(r"(?m)command not found|^(?:/bin/)?(?:sh|dash|bash): (?:line )?(?:\d+: )?[\w@./-]+: not found"
+                          r"|is not recognized as an internal or external command"
+                          r"|npx canceled due to missing packages|npm (?:error|ERR!) could not determine executable to run"
+                          r"|error TS2688: Cannot find type definition file for '[^'./]"          # tsc: `types` of tsconfig.json
+                          r"|error TS2875: This JSX tag requires the module path '[^'./]"
+                          r"|Do you need to install type definitions for ", out))
+
+
 # ---------- the checks: each returns a list of failures ----------
 
 def source(files, prof):
+    data = data_folders(prof)
+    ours = "tools/tokens.mjs" if "tools/tokens.mjs" in json.loads(read(LOCK) or "{}").get("files", {}) else None    # the toolkit's
+    files = [f for f in files if not in_data(f, data) and f != ours]
     roots = prof.get("paths", {}).get("source")       # optional: folders or files, as ["src/", "index.html"]
     if roots:
         return [f for f in files if any(f == r or f.startswith(r.rstrip("/") + "/") for r in roots)]
@@ -149,9 +237,12 @@ def command(argv, timeout=None, token=False):
         return proc.communicate()[0], None
 
 
-def verify(base, ci):
-    """Run each check that this change needs. Return (failures, notes, seconds per step)."""
+def verify(base, ci, skipped=None):
+    """Run each check that this change needs. Return (failures, notes, seconds per step).
+
+    `skipped`: a list that gets the name of each check that this change needs and that did not run here."""
     start, files, prof = time.time(), changed(base), profile()
+    skipped, data = [] if skipped is None else skipped, data_folders(prof)
     flows = [f for f in files if re.match(r"\.github/workflows/[^/]+\.ya?ml$", f) and os.path.isfile(f)]
     fails, notes, seconds = [], [], {}
 
@@ -160,24 +251,53 @@ def verify(base, ci):
         fails.extend(f"{name}: {f}" for f in work())
         seconds[name] = round(time.time() - t0, 1)
 
-    def tool(name, *args):
-        if not shutil.which(name):
+    def tool(name, *args, show=lambda out: out.strip()):
+        exe = shutil.which(name) or (None if ci else shutil.which(name, path=str(state_dir() / "bin")))
+        if not exe:
             if ci:
                 return [f"{name} is not installed"]
-            notes.append(f"{name} is not installed here; CI runs it")
+            notes.append(f"{name} is not installed here; CI runs it. To have it here: sh scripts/guard/tools.sh")
+            skipped.append(name)
             return []
-        out, proc = command([shutil.which(name), *args], token=name == "zizmor")
-        return [] if proc.returncode == 0 else [f"exit {proc.returncode}\n{out.strip()}"]
+        out, proc = command([exe, *args], token=name == "zizmor")
+        return [] if proc.returncode == 0 else [f"exit {proc.returncode}\n{show(out)}"]
 
     def secrets():
-        flags = ["--no-banner", "--no-color", "--verbose", "--redact", "--ignore-gitleaks-allow"]
-        return tool("gitleaks", "git", *flags, f"--log-opts={base}..HEAD", ".")
+        flags = ["--no-banner", "--no-color", "--redact", "--ignore-gitleaks-allow", f"--log-opts={base}..HEAD"]
+        if not data:
+            return tool("gitleaks", "git", *flags, "--verbose", ".")
+        path = state_dir() / "leaks.json"             # its own output names each file: only the report is read
+
+        def show(_):
+            try:
+                found = json.loads(read(path) or "[]")
+            except ValueError:
+                found = []
+            open_ = [f for f in found if not in_data(f.get("File", ""), data)]
+            lines = [f"{f['File']}:{f.get('StartLine')} {f.get('RuleID')} in {f.get('Commit', '')[:7]}" for f in open_]
+            if len(open_) < len(found):
+                lines.append(f"{len(found) - len(open_)} in the data folders (paths.data): the names are not shown")
+            return "\n".join(lines) or "gitleaks stopped; its message is not shown, because this repo has paths.data"
+        try:
+            return tool("gitleaks", "git", *flags, "--report-format=json", f"--report-path={path}", ".", show=show)
+        finally:
+            path.unlink(missing_ok=True)
+
+    def tests_failed(why, out):
+        """A failure is a failure. Only here, when its output names a package that is missing, it proves nothing: let go."""
+        want = missing_packages(prof) if not ci and lacks_package(out) else ""
+        if not want:
+            return [why]
+        notes.append(f"{MISSING}: run `{want}`, then verify.sh again. The tests failed without them, so NOTHING is proved")
+        skipped.append(f"the tests ({MISSING}: run `{want}`)")
+        return []
 
     def row_gate():
         left = None if ci else max(5, LIMIT - (time.time() - start))
         out, proc = command([sys.executable, ".agent/gate.py", "run", "--base", base], left)
         if proc is None:
             notes.append(f"the row gate did not end in {LIMIT} seconds; CI runs it in full")
+            skipped.append("the end of the row gate")
             return []
         if ci:
             print(out, flush=True)
@@ -187,17 +307,20 @@ def verify(base, ci):
         ran, mark, report = out.rpartition("\n{\n")        # the output of the tests, then gate.py's report
         lines = (ran if mark else out).strip().splitlines()[-25:]
         bad = re.findall(r'"name": "([^"]+)",\s*"result": "(?:fail|timeout)"', report)
-        return [f"failed: {', '.join(bad) or 'see below'}\n" + "\n".join(lines)]
+        why = f"failed: {', '.join(bad) or 'see below'}\n" + "\n".join(lines)
+        return tests_failed(why, ran) if mark else [why]          # no report: gate.py refused its config, no test ran
 
     def plain():
         left = None if ci else max(5, LIMIT - (time.time() - start))
         out, proc = command(["sh", "-c", check], left)
         if proc is None:
             notes.append(f"the check did not end in {LIMIT} seconds; CI runs it in full")
+            skipped.append("the end of the check")
             return []
         if ci:
             print(out, flush=True)
-        return [] if proc.returncode == 0 else [f"exit {proc.returncode}\n" + "\n".join(out.strip().splitlines()[-25:])]
+        return [] if proc.returncode == 0 else \
+            tests_failed(f"exit {proc.returncode}\n" + "\n".join(out.strip().splitlines()[-25:]), out)
 
     check = prof.get("commands", {}).get("check")
     step("docs", lambda: docs_check(files, prof))
@@ -209,15 +332,17 @@ def verify(base, ci):
         step("board", board)
     step("secrets", secrets)
     if flows:
+        online = ci and os.environ.get("GITHUB_ACTIONS") == "true"     # a token of a session gets a 401 there
         step("actionlint", lambda: tool("actionlint", "-shellcheck=", "-pyflakes=", "-ignore", NEW_LABEL, *flows))
         step("zizmor", lambda: tool("zizmor", "--no-progress", "--min-severity=medium",
-                                    *([] if ci else ["--offline"]), *flows))
+                                    *([] if online else ["--offline"]), *flows))
     if os.path.isfile(".agent/gate.toml"):
         step("gate", row_gate)
     elif check and source(files, prof):
         step("check", plain)
     elif not check:
         notes.append("no .agent/gate.toml and no commands.check in .agent/profile.toml: NO TEST RUNS")
+        skipped.append("tests (none is configured)")
     seconds["total"] = round(time.time() - start, 1)
     return fails, notes, seconds
 
@@ -360,7 +485,8 @@ def event():
 
 def start_hook():
     block = "\n".join(here())
-    context = block
+    want = missing_packages(profile())
+    context = block + (f"\n\n{MISSING}: run `{want}` before the first check; without them the tests fail." if want else "")
     if has_board():
         out, _ = command([sys.executable, ".agent/board.py", "next", "--agent"])
         context += "\n\nThe next item that you, the agent, can take:\n" + out.strip()[:1500]
@@ -382,7 +508,7 @@ def start_hook():
 def tree_state(base):
     """One hash for everything that verify reads."""
     h = hashlib.sha256((base + git("rev-parse", "HEAD") + git("diff", "HEAD", "--binary")).encode())
-    for f in git("ls-files", "--others", "--exclude-standard").splitlines():
+    for f in git("ls-files", "-z", "--others", "--exclude-standard").split("\0"):
         if os.path.isfile(f):
             h.update(f.encode() + pathlib.Path(f).read_bytes())
     return h.hexdigest()
@@ -399,10 +525,13 @@ def stop_hook():
     tries = old.get("tries", 0) if got.get("stop_hook_active", "stop_hook_active" not in got) else 0
     if not tries and old.get("settled") == now:      # nothing changed since it passed or let go
         return 0
-    fails, notes, seconds = verify(base, ci=False)
+    skipped = []
+    fails, notes, seconds = verify(base, ci=False, skipped=skipped)
     tries += 1
     if not fails:
         memory.write_text(json.dumps({"settled": tree_state(base)}), encoding="utf-8")
+        if any(MISSING in s for s in skipped):
+            print(json.dumps({"systemMessage": "guard: NOT verified here: " + ", ".join(skipped)}))
         return 0
     text = "\n".join(fails)
     if tries >= TRIES:
@@ -418,11 +547,15 @@ def stop_hook():
 
 def precompact_hook():
     """Facts that a summary loses. Not a tracked file: a script must not write the hand-off over the agent's own."""
-    base = base_ref()
+    base, data = base_ref(), data_folders(profile())
     lines = here()[:3] + [f"Commits on this branch: {git('rev-list', '--count', base + '..HEAD')}"]
-    lines += ["  " + l for l in git("log", "--format=%h %s", "-5", base + "..HEAD").splitlines()]
-    dirty = git("status", "--porcelain").splitlines()
-    lines += [f"Not committed: {len(dirty)}"] + ["  " + l for l in dirty[:15]]
+    private = git("log", "--format=%h", base + "..HEAD", "--", *data).splitlines() if data else []
+    lines += ["  " + (l.split(" ")[0] + " (a commit in the data folders)" if l.split(" ")[0] in private else l)
+              for l in git("log", "--format=%h %s", "-5", base + "..HEAD").splitlines()]
+    every = git("status", "--porcelain", "--no-renames", "--untracked-files=all").splitlines()
+    dirty = git("status", "--porcelain", "--no-renames", "--", ".",
+                *(f":(exclude,literal){d}" for d in data)).splitlines() if data else git("status", "--porcelain").splitlines()
+    lines += [f"Not committed: {len(every if data else dirty)}"] + ["  " + l for l in dirty[:15]]
     text = f"--- state before the last compaction ({time.strftime('%Y-%m-%d %H:%M')}) ---\n" + "\n".join(lines) + "\n"
     (state_dir() / "handoff.md").write_text(text, encoding="utf-8")
     print("Keep in the summary: the item in work, what is proved and with which command, what is not proved, "
@@ -434,7 +567,7 @@ def precompact_hook():
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="guard.py")
-    p.add_argument("cmd", choices=["verify", "docs-check", "kind", "time", "here", "stop", "precompact"])
+    p.add_argument("cmd", choices=["verify", "docs-check", "kind", "install", "time", "here", "stop", "precompact"])
     p.add_argument("--seconds", type=int, default=0)
     p.add_argument("--base")
     p.add_argument("--ci", action="store_true")
@@ -446,6 +579,8 @@ def main(argv=None):
         return {"here": start_hook, "stop": stop_hook, "precompact": precompact_hook}[a.cmd]()
     if a.cmd == "time":
         return over_time(a.seconds)
+    if a.cmd == "install":
+        return install()
     base = base_ref(a.base)
     if a.cmd == "kind":
         print("\n".join(f"{k}={'true' if v else 'false'}" for k, v in kind(base).items()))
@@ -454,12 +589,14 @@ def main(argv=None):
         fails = docs_check(changed(base), profile())
         print("\n".join("FAIL docs: " + f for f in fails) or "docs: OK")
         return 1 if fails else 0
-    fails, notes, seconds = verify(base, a.ci)
+    skipped = []
+    fails, notes, seconds = verify(base, a.ci, skipped)
     if a.ci:
         timings(seconds)
     for line in ["FAIL " + f for f in fails] + ["note: " + n for n in notes]:
         print(line)
-    print("verify: " + ("FAIL" if fails else "OK") + " · seconds " + json.dumps(seconds))
+    print("verify: " + ("FAIL" if fails else "OK") + (f", not run here: {', '.join(skipped)}" if skipped else "")
+          + " · seconds " + json.dumps(seconds))
     return 1 if fails else 0
 
 

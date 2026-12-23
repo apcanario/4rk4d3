@@ -6,6 +6,10 @@ One entry per session: date, row, the models that actually ran, what was built, 
 
 - Fixed: an error on the first frame of the home screen on some starts.
 
+## 2026-12-23: guard of toolkit v0.27.0 (no row)
+
+- `guard/install.py` of `apcanario/toolkit` v0.27.0. It brings `.gitleaks.toml`, a settings file of the secret scan: `tests/check.py` and `.agent/gate.toml` name it as not shipped, as `.gitleaksignore`. No app change.
+
 ## 2026-12-22: gate config, one line (no row)
 
 - `.agent/gate.toml`: `unit.related` is set. `[unit.map]` had no command to run, and the next version of the shared gate refuses that. A plan for each kind of change stays the same.
