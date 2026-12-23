@@ -270,6 +270,63 @@ def code_of(root, cfg, version):
     return code
 
 
+def name_from_run(root, cfg):
+    """A versionName that holds the run number: users would read "0.2.0+3000". Return (file, line number, line) or None.
+
+    release.yml gives the build the versionCode as GITHUB_RUN_NUMBER, so the number is not small and not a run."""
+    path = gradle_file(root, cfg)
+    if not path:
+        return None
+    lines = [(n, l) for n, l in enumerate(read(path).splitlines(), 1) if not l.lstrip().startswith(("//", "*", "/*"))]
+    tainted, grew = {"GITHUB_RUN_NUMBER", "VERSION_CODE"}, True
+    while grew:                                       # a value that is made from the run number, in any number of steps
+        grew = False
+        for _, line in lines:
+            made = re.match(r"\s*(?:def|val|var|int|long|String|Integer)?\s*(\w+)\s*(?::\s*\w+\s*)?=(?!=)\s*(.+)", line)
+            if made and made.group(1) not in tainted and made.group(1) not in ("versionName", "versionCode") \
+                    and any(re.search(rf"\b{re.escape(t)}\b", made.group(2)) for t in tainted):
+                tainted.add(made.group(1))
+                grew = True
+    tainted.add("versionCode")
+    for n, line in lines:
+        value = re.match(r"\s*versionName\b\s*=?\s*(.+)", line)
+        if value and any(re.search(rf"\b{re.escape(t)}\b", value.group(1)) for t in tainted):
+            return path.relative_to(root).as_posix(), n, line.strip()
+    return None
+
+
+SIGNING = ("ANDROID_KEYSTORE_B64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")
+
+
+def signing_note(root, cfg, dry):
+    """One line when release.yml will not sign. It reads the names of the repo's secrets, never a value."""
+    if not cfg["android"]:
+        return ""
+    argv = ["gh", "api", "repos/{owner}/{repo}/actions/secrets", "--paginate", "--jq", ".secrets[].name"]
+    if dry:
+        print("would run: " + " ".join(argv) + "  (the names of the secrets, no value)", flush=True)
+        return ""
+    print("run: " + " ".join(argv), flush=True)
+    try:
+        got = subprocess.run([shutil.which("gh") or "gh", *argv[1:]], cwd=root, capture_output=True, text=True,
+                             encoding="utf-8", stdin=subprocess.DEVNULL, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        got = None
+    four = ", ".join(SIGNING)
+    if got is None or got.returncode:
+        return (f"note: the names of this repo's secrets could not be read. release.yml signs only with {four}; "
+                "when one is not there: no signed bundle: secrets missing")
+    names = set(got.stdout.split())
+    missing = [n for n in SIGNING if n not in names]
+    if not missing:
+        return ""
+    other = sorted(n for n in names if re.search(r"KEY|STORE|ALIAS|SIGN", n) and n not in SIGNING)
+    return (f"note: no signed bundle: secrets missing: {', '.join(missing)}. release.yml reads these four names and no "
+            "other; the release is made, the bundle is not signed"
+            + (f". This repo has {', '.join(other)}: save the same values again under the four names (Settings, Secrets "
+               "and variables, Actions; a value cannot be read or copied)" if other else ""))
+
+
 def with_version(name, text, version):
     """Return the file with the new version, or None when a Gradle build computes it."""
     if name.endswith(".json"):
@@ -373,6 +430,14 @@ def open_release(root, asked, kind, date, dry):
         if not cfg["enabled"]:
             raise Stop("this repo has no release ([release].enabled = false, or type = \"data\")")
         version = target(root, cfg, asked, kind)
+        bad = name_from_run(root, cfg)
+        if bad:
+            raise Stop(f"{bad[0]}:{bad[1]}: versionName is made from the run number or the versionCode, so the release would "
+                       f"be named \"{version}+<number>\" in the store.\n    the line: {bad[2]}\n    write:    "
+                       f"versionName \"{current(root, cfg)}\"   (release.py sets it; the build number belongs in versionCode alone)")
+        note = signing_note(root, cfg, dry)
+        if note:
+            print(note, flush=True)
         name = f"release/v{version}"
         if not dry and shell(["git", "ls-remote", "--heads", "origin", name], root, False):
             print(f"{name} is on origin already: only the pull request is made")

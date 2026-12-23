@@ -171,9 +171,15 @@ jobs:
           elif [ -n "$KS" ] && [ -n "$KS_PASS" ] && [ -n "$ALIAS" ] && [ -n "$KEY_PASS" ]; then
             echo "signing=yes" >> "$GITHUB_OUTPUT"
           else
+            # The names only: a value is never printed. This workflow reads these four names and no other.
+            missing=""
+            [ -n "$KS" ] || missing="$missing ANDROID_KEYSTORE_B64"
+            [ -n "$KS_PASS" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+            [ -n "$ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+            [ -n "$KEY_PASS" ] || missing="$missing ANDROID_KEY_PASSWORD"
             echo "signing=no" >> "$GITHUB_OUTPUT"
-            echo "::notice title=release::skipped: no signing key"
-            echo "Android bundle: skipped: no signing key" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=release::no signed bundle: secrets missing:$missing"
+            echo "Android bundle: no signed bundle: secrets missing:$missing. A secret with another name is not read: save it under this name (release/README.md)." >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         if: steps.key.outputs.signing == 'yes'
