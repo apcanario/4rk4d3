@@ -34,17 +34,14 @@ jobs:
           sh scripts/guard/run.sh kind --base HEAD^1 | tee -a "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.kind.outputs.code == 'true' && hashFiles('package-lock.json') != ''
+        if: steps.kind.outputs.code == 'true' && hashFiles('**/package-lock.json') != ''
         with:
           node-version: 22
           package-manager-cache: false
 
       - name: Install what the row gate needs
         if: steps.kind.outputs.code == 'true'
-        run: |
-          if [ -f package-lock.json ]; then npm ci; fi
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -d node_modules/playwright ]; then npx playwright install --with-deps chromium; fi
+        run: sh scripts/guard/run.sh install # npm (root and paths.npm), requirements.txt, Chromium for a Playwright in one
 
       - name: Install the pinned tools
         env:

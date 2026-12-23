@@ -1,0 +1,11 @@
+# From apcanario/toolkit guard/install.py. Every default rule of gitleaks, and one exception:
+# the sha256 of a guard file in .agent/guard.lock is not a key (the name tools/tokens.mjs holds the word "token").
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "a sha256 in .agent/guard.lock"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^\.agent/guard\.lock$''']
+regexes = ['''^[0-9a-f]{64}$''']
