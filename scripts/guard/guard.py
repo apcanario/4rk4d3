@@ -5,7 +5,9 @@
     guard.py docs-check [--base <ref>]      only the docs check
     guard.py kind [--base <ref>]            code=true|false and workflows=true|false, for the workflow
     guard.py install                        CI: the npm and pip packages and the browser that the row gate needs
-    guard.py time --seconds <n>             CI: warn over 10 minutes of job gate, fail over 20
+    guard.py split [--base <ref>]           CI: does this change go over more than one machine? For the job `plan`
+    guard.py cell [--base <ref>]            CI: the steps of one of these machines
+    guard.py time --seconds <n>             CI: warn over 10 minutes from the plan to the verdict, fail over 20
     guard.py here | stop | precompact       the session hooks
 """
 import argparse
@@ -17,17 +19,19 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
 
 LOCK = ".agent/guard.lock"
 LIMIT = 60          # seconds for one local verify; CI has the job's own time limit
 TRIES = 3           # Stop: verify runs before it lets go
-SLOW, TOO_SLOW = 600, 1200    # seconds of the job `gate`: a warning, a failure
+SLOW, TOO_SLOW = 600, 1200    # seconds from the start of `plan` to the end of `gate`: a warning, a failure
 NOT_SOURCE = ("docs/", "backlog/", "portfolio/", ".agent/", ".agents/", ".claude/", ".github/", "scripts/guard/",
               ".copier-answers.yml", ".gitleaks.toml", ".gitleaksignore")     # files that no build reads
 MISSING = "packages missing"
 NEW_LABEL = r'label "ubuntu-26\.04" is unknown'   # the pinned actionlint is older than the image
+RUNNER_FILES = ("GITHUB_ENV", "GITHUB_PATH", "GITHUB_OUTPUT", "GITHUB_STATE")     # a test must not write for a later step
 PIN = re.compile(r"@[0-9a-f]{40}( +#.*)?")
 
 
@@ -219,11 +223,15 @@ def job_names(text):
     return names
 
 
+def clean_env(token=False):
+    """The tests of a pull request do not get the token of CI, nor the files that speak to the runner."""
+    drop = RUNNER_FILES + (() if token else ("GH_TOKEN", "GITHUB_TOKEN"))
+    return {**{k: v for k, v in os.environ.items() if k not in drop}, "PYTHONUTF8": "1"}
+
+
 def command(argv, timeout=None, token=False):
     """Run it. Return (output, process); process None: it took longer than timeout and was killed."""
-    env = {**os.environ, "PYTHONUTF8": "1"}
-    if not token:                                     # the tests of a pull request do not get the token of CI
-        env = {k: v for k, v in env.items() if k not in ("GH_TOKEN", "GITHUB_TOKEN")}
+    env = clean_env(token)
     group = {"start_new_session": True} if os.name == "posix" else {}
     proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
                             errors="replace", env=env, **group)
@@ -293,8 +301,13 @@ def verify(base, ci, skipped=None):
         return []
 
     def row_gate():
+        if ci and "GATE_PLAN" in os.environ:          # the workflow has a job `plan`: did the work go to other machines?
+            bad, here_too = split_verdict(base)
+            if bad or not here_too:
+                return bad
         left = None if ci else max(5, LIMIT - (time.time() - start))
-        out, proc = command([sys.executable, ".agent/gate.py", "run", "--base", base], left)
+        # --fresh in CI: a ledger that somebody committed must not call a step green
+        out, proc = command([sys.executable, ".agent/gate.py", "run", "--base", base, *(["--fresh"] if ci else [])], left)
         if proc is None:
             notes.append(f"the row gate did not end in {LIMIT} seconds; CI runs it in full")
             skipped.append("the end of the row gate")
@@ -358,7 +371,141 @@ def kind(base):
     return {"code": code, "workflows": any(f.startswith(".github/workflows/") for f in files)}
 
 
-# ---------- the time of the job `gate` ----------
+# ---------- the tests on more than one machine (gate.yml: plan, part, gate) ----------
+
+def split_plan(base):
+    """What gate.py says for this change. It raises when gate.py fails: no plan is never a small plan."""
+    if not os.path.isfile(".agent/gate.toml"):
+        return {"split": False, "why": "no .agent/gate.toml", "plan": {}, "cells": []}
+    public = ["--public"] if os.environ.get("GATE_PRIVATE") == "false" else []
+    got = subprocess.run([sys.executable, ".agent/gate.py", "split", "--base", base, *public], stdout=subprocess.PIPE,
+                         text=True, encoding="utf-8", env=clean_env())
+    if got.returncode:
+        raise SystemExit("guard: gate.py made no plan")
+    return json.loads(got.stdout)
+
+
+def one_line(data):
+    return json.dumps(data, separators=(",", ":"))
+
+
+def split_job(base):
+    """The job `plan`: its outputs. The job `gate` makes the same plan again and compares."""
+    want = split_plan(base)
+    print(f"guard: {want['why']}: {'over ' + str(len(want['cells'])) + ' machines' if want['split'] else 'one machine'}", file=sys.stderr)
+    print(f"split={'true' if want['split'] else 'false'}\ncells={one_line(want['cells'] if want['split'] else [])}")
+    return 0
+
+
+def cell_job(base):
+    """One machine of the job `part`: run its steps, and write a receipt as the output c<n>. Exit 1 when a step fails."""
+    cell = json.loads(os.environ["CELL"])
+    number, steps = int(cell["n"]), cell["steps"]
+    seen = split_plan(base)["plan"]                   # after the packages came: did their scripts change a file that starts a step?
+    with tempfile.TemporaryDirectory() as tmp:
+        report = os.path.join(tmp, "report.json")
+        code = subprocess.run([sys.executable, ".agent/gate.py", "run", "--base", base, "--fresh", "--report", report,
+                               *(a for name in steps for a in ("--only", name))], env=clean_env()).returncode
+        got = json.loads(read(report) or "{}")
+    began = os.environ.get("START", "")
+    said = {"head": git("rev-parse", "HEAD"), "plan": seen, "steps": got.get("steps", []), "shards": got.get("shards"),
+            "seconds": int(time.time()) - int(began) if began.isdigit() else 0}
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+        fh.write(f"c{number}={one_line(said)}\n")
+    return 1 if code or not got.get("passed") else 0
+
+
+def receipts():
+    """{number of the machine: what it wrote}. A receipt that cannot be read is no receipt."""
+    out = {}
+    try:
+        said = json.loads(os.environ.get("GATE_SAID") or "{}") or {}
+    except ValueError:
+        said = {}
+    for key, text in said.items():
+        try:
+            got = json.loads(text)
+            if re.fullmatch(r"c\d+", key) and isinstance(got, dict) and isinstance(got.get("steps"), list):
+                out[int(key[1:])] = got
+        except (ValueError, TypeError):
+            pass
+    return out
+
+
+def planned_names(plan, names):
+    """Is each step of the plan in `names`, once? The unit step can be there as unit-1-of-3 to unit-3-of-3."""
+    want = [n for n in ("typecheck", "unit") if plan.get(n)] + list(plan.get("parts", []))
+    shards = [m for m in (re.fullmatch(r"unit-(\d+)-of-(\d+)", n) for n in names if n not in want) if m]
+    if shards and "unit" in want:
+        of = int(shards[0].group(2))
+        want = [n for n in want if n != "unit"] + [f"unit-{i}-of-{of}" for i in range(1, of + 1)]
+    return sorted(want) == sorted(names)
+
+
+def shards_whole(shards, names):
+    """Is each test file in exactly one shard? Return the reason when not. `names`: the unit steps that were planned."""
+    if not all(isinstance(s, dict) and isinstance(s.get("files"), list) and s["files"] and s.get("all") for s in shards) \
+            or [s.get("step") for s in shards] != names:
+        return "a shard did not say which test files it has"
+    files = sorted(f for s in shards for f in s["files"])
+    if len(set(files)) != len(files):
+        return "a test file is in more than one shard"
+    if {s["all"] for s in shards} != {hashlib.sha256("\0".join(files).encode()).hexdigest()[:16]}:     # as gate.py digest()
+        return "a test file is in no shard, or the machines do not have the same list"
+    return ""
+
+
+def split_verdict(base):
+    """The heart of the split. Return (failures, True when the tests must run on this machine).
+
+    Green only when GitHub says that the plan and every machine ended well, the plan is the one that this job makes from
+    the same commit, each planned step is on one machine, and each machine wrote that each of its steps passed."""
+    env = {k: os.environ.get(k, "") for k in ("GATE_PLAN", "GATE_SPLIT", "GATE_CELLS", "GATE_PART")}
+    if env["GATE_PLAN"] != "success":
+        return [f"the job `plan` ended with '{env['GATE_PLAN']}', so nobody knows what had to run"], False
+    try:
+        want = split_plan(base)
+    except (SystemExit, ValueError) as e:
+        return [f"no plan: {e}"], False
+    flag, cells = ("true", want["cells"]) if want["split"] else ("false", [])
+    if env["GATE_SPLIT"] != flag or env["GATE_CELLS"] != one_line(cells):
+        return ["the job `plan` planned something else than this job does for the same commit"], False
+    if not want["split"]:
+        if env["GATE_PART"] != "skipped":
+            return [f"one machine was planned, and the job `part` ended with '{env['GATE_PART']}'"], False
+        return [], True
+    bad, said, head = [], receipts(), git("rev-parse", "HEAD")
+    names = [name for c in cells for name in c["steps"]]
+    if not names or not planned_names(want["plan"], names):
+        bad.append(f"the machines do not have each planned step once: {', '.join(names) or 'none'}")
+    shards, units = [], []
+    for c in cells:
+        got = said.get(c["n"])
+        if not got:
+            bad.append(f"machine {c['n']} ({c['name']}) wrote no result: it failed early, was stopped or never started")
+            continue
+        steps = [(s.get("name"), s.get("result")) for s in got["steps"] if not s.get("setup")]
+        broken = [f"{s.get('name')} ({s.get('result')})" for s in got["steps"] if s.get("result") != "pass"]
+        if broken:
+            bad.append(f"failed: {', '.join(broken)}. The output is in the job `gate part {c['n']}`")
+        elif [n for n, _ in steps] != c["steps"]:
+            bad.append(f"machine {c['n']} had to run {', '.join(c['steps'])} and ran {', '.join(str(n) for n, _ in steps) or 'nothing'}")
+        if got.get("head") != head:
+            bad.append(f"machine {c['n']} tested another commit")
+        if got.get("plan") != want["plan"]:
+            bad.append(f"machine {c['n']} plans other steps after the install: it wrote files that start a step. Put them in "
+                       ".gitignore, or set split.on = false in .agent/gate.toml")
+        units += [n for n in c["steps"] if re.fullmatch(r"unit-\d+-of-\d+", n) and n not in want["plan"]["parts"]]
+        shards += got.get("shards") or []
+    if env["GATE_PART"] != "success":
+        bad.append(f"GitHub says '{env['GATE_PART']}' for the machines, not 'success'")
+    why = shards_whole(shards, units) if units and not bad else ""
+    if why:
+        bad.append(f"unit tests: {why}")
+    return bad, False
+
+
+# ---------- the time of the check `gate` ----------
 
 def timings(seconds):
     """Keep what each step of a CI verify took, with the parts of the row gate, for `time`."""
@@ -367,23 +514,65 @@ def timings(seconds):
         parts = {f"gate: {n}": i["seconds"] for n, i in json.loads(read(".gate/ledger.json") or "{}").items()}
     except (ValueError, KeyError, TypeError, AttributeError):
         parts = {}
+    work = 0
+    if os.environ.get("GATE_SPLIT") == "true":        # the steps ran on other machines, at the same time
+        said = [[i for i in got["steps"] if isinstance(i.get("seconds"), (int, float))] for got in receipts().values()]
+        parts = {f"gate: {i['name']}": i["seconds"] for each in said for i in each if not i.get("setup")}
+        work = max((sum(i["seconds"] for i in each) for each in said), default=0)
     if parts:
         steps.pop("gate", None)
-    data = {"total": seconds["total"], "steps": {**steps, **parts}}
+        last = {}
+        for name, secs in parts.items():
+            name = re.sub(r"^unit-\d+-of-\d+$", "unit", name.removeprefix("gate: "))
+            last[name] = round(last.get(name, 0) + secs)
+        print("guard: measured, for [split.seconds] of .agent/gate.toml: " + ", ".join(f'"{n}" = {s}' for n, s in last.items()))
+    data = {"total": seconds["total"] + work, "steps": {**steps, **parts}}
     (state_dir() / "seconds.json").write_text(json.dumps(data), encoding="utf-8")
 
 
-def over_time(total):
-    """Exit 0 with a warning over SLOW, exit 1 over TOO_SLOW. The next session writes the prune item, not CI."""
+def waited(now):
+    """(seconds that a person waits, those without the wait for a free machine, seconds of all machines, machines).
+
+    A second attempt keeps the plan of the first one, from an hour ago: then the wait is the longest machine and this job."""
+    def number(key):
+        return int(os.environ[key]) if os.environ.get(key, "").isdigit() else None
+    own = now - (number("OWN") or now)
+    parts = [got["seconds"] for got in receipts().values() if isinstance(got.get("seconds"), int)] \
+        if os.environ.get("GATE_SPLIT") == "true" else []
+    plan = number("PLAN_TOOK") or 0
+    start = number("PLAN_START")
+    fresh = start and os.environ.get("PLAN_ATTEMPT") == os.environ.get("GITHUB_RUN_ATTEMPT")
+    work = (plan if fresh else 0) + max(parts, default=0) + own
+    total = max(work, now - start) if fresh else work
+    return total, work, plan + sum(parts) + own, len(parts) + 2
+
+
+def time_job():
+    """The job `gate`, at its end: the line that a person and drift/ read, then the limits."""
+    total, work, machine, count = waited(int(time.time()))
+    line = f"seconds={total} code={os.environ.get('CODE') or 'unknown'} machine_seconds={machine} machines={count}"
+    print(f"::notice title=gate-seconds::{line}")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+            fh.write(f"gate: {line}\n")
+    return over_time(total, work)
+
+
+def over_time(total, work=None):
+    """Exit 0 with a warning when the wait is over SLOW, exit 1 when the work is over TOO_SLOW: a queue at GitHub, which
+    other repos make, is in the wait and does not fail a pull request. The next session writes the prune item, not CI."""
+    work = total if work is None else work
     if total <= SLOW:
         return 0
     data = json.loads(read(state_dir() / "seconds.json") or "{}")
     steps = dict(data.get("steps", {}))
-    steps["install"] = max(0, total - data.get("total", total))          # all that is not verify
+    steps["install"] = max(0, work - data.get("total", work))            # all that is no check
+    steps["waiting for a free machine"] = total - work
     name = max(steps, key=steps.get)
     add = (f'python3 .agent/board.py add "Prune the gate: {name}" --size S --done-when "gate takes under '
            f'{SLOW // 60} minutes"') if has_board() else f"add a backlog row: prune the gate, step {name}"
-    level = "error" if total > TOO_SLOW else "warning"
+    level = "error" if work > TOO_SLOW else "warning"
+    total = work if level == "error" else total
     print(f"::{level} title=gate-time::gate took {total // 60} min (limit {(TOO_SLOW if level == 'error' else SLOW) // 60}). "
           f"Slowest step: {name} ({round(steps[name])} s). Next session: {add}")
     return 1 if level == "error" else 0
@@ -567,8 +756,8 @@ def precompact_hook():
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="guard.py")
-    p.add_argument("cmd", choices=["verify", "docs-check", "kind", "install", "time", "here", "stop", "precompact"])
-    p.add_argument("--seconds", type=int, default=0)
+    p.add_argument("cmd", choices=["verify", "docs-check", "kind", "install", "split", "cell", "time", "here", "stop", "precompact"])
+    p.add_argument("--seconds", type=int, help="with time: this number, not the clocks of the jobs")
     p.add_argument("--base")
     p.add_argument("--ci", action="store_true")
     a = p.parse_args(argv)
@@ -578,10 +767,12 @@ def main(argv=None):
     if a.cmd in ("here", "stop", "precompact"):
         return {"here": start_hook, "stop": stop_hook, "precompact": precompact_hook}[a.cmd]()
     if a.cmd == "time":
-        return over_time(a.seconds)
+        return time_job() if a.seconds is None else over_time(a.seconds)
     if a.cmd == "install":
         return install()
     base = base_ref(a.base)
+    if a.cmd in ("split", "cell"):
+        return {"split": split_job, "cell": cell_job}[a.cmd](base)
     if a.cmd == "kind":
         print("\n".join(f"{k}={'true' if v else 'false'}" for k, v in kind(base).items()))
         return 0
