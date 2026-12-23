@@ -1,5 +1,5 @@
 {
-  "toolkit": "0.28.0",
+  "toolkit": "0.28.1",
   "files": {
     ".agent/board.py": "07ea9448e0caeb5eca9f6f3cab51f56a871d0f4e077738f9f958453ca0060ba7",
     ".agent/gate.py": "b877038e2c19ddf2e02261813b48014b8623f06a172dc5884be3ba175c53bdc4",
@@ -7,7 +7,7 @@
     ".github/workflows/guard.yml": "870a14afe420f13090ddd52a9d5c4b8dc327e04512b2868d71b24c26125567d0",
     "scripts/guard/.gitattributes": "a79691a93b46e49ce460c26ef22afcc03d6eca1e63bf2edbc20e96159510f6c9",
     "scripts/guard/docs-check.sh": "404931794a0e43c1dfd951973df0570e744c133ab48d8e9b171c8ad434af0f18",
-    "scripts/guard/guard.py": "b8ab887a4361be248c0d092c2ea79aa476f923189407c8a8ce27e045a70a2976",
+    "scripts/guard/guard.py": "7358b50cc70ddf8e7fbe0e34a470fbde4221941e7b02f5524ab78656e48cf4a2",
     "scripts/guard/run.sh": "9b0987c30bf4e08f8962f9d8a136f1e1c43616099a8c42fdc637b29c6e5d2f65",
     "scripts/guard/tools.sh": "f55b98fb2c43f7a16c972399a5c2f41a43e56be366a9e7e1de7d00603ecb3a43",
     "scripts/guard/verify.sh": "4049f44866f8842acd19182127e60b8c2c7886d480de3db2ce08a6cf49505c6b",

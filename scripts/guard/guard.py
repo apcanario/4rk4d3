@@ -110,6 +110,40 @@ def npm_folders(prof):
     return ["."] * os.path.isfile("package-lock.json") + [f for f in more if f != "."]
 
 
+MIRRORS = "/etc/apt/apt-mirrors.txt"                # of GitHub's Ubuntu image: the servers, the nearest first
+
+
+def fetch_packages(folder, *playwright, browser="chromium"):
+    """The Ubuntu packages of the browser, downloaded before `--with-deps` installs them. Never fails the check.
+
+    Ubuntu's server gives now and then one machine 57 kB a second and the others 50 MB (rstr, 23 Dec 2026: 387 s for 22 MB,
+    in two runs of two). So a download has a time limit, and the next try goes on from there, from another server. Only the
+    download is stopped, never an install."""
+    if os.environ.get("GITHUB_ACTIONS") != "true" or not shutil.which("sudo"):
+        return
+    subprocess.run(["sudo", "timeout", "-k", "5", "60", "apt-get", "-q", "update"], stdout=subprocess.DEVNULL)
+    try:
+        said = subprocess.run([shutil.which(playwright[0]) or playwright[0], *playwright[1:], "install-deps", "--dry-run", browser],
+                              cwd=folder, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return
+    # "Missing system dependencies (2):" and one name on each line (1.63), or before that the whole command of apt-get
+    new = re.search(r"Missing system dependencies \(\d+\):\n((?:  \S+\n?)+)", said.stdout)
+    old = re.search(r"apt-get install ([^\"'&|;\n]+)", said.stdout)
+    names = [w for w in (new or old).group(1).split() if re.fullmatch(r"[a-z0-9][a-z0-9.+:-]*", w)] if new or old else []
+    if not names:
+        if "are installed" not in said.stdout:
+            print("::warning::guard: the package list of playwright is not read, so its download has no time limit", flush=True)
+        return
+    for limit in (30, 45, 90) if browser == "chromium" else (60, 90, 180):          # WebKit is six times larger
+        print(f"guard: the browser's {len(names)} packages, at most {limit} s", flush=True)
+        if subprocess.run(["sudo", "timeout", "-k", "5", str(limit), "apt-get", "-q", "install", "-y", "--no-install-recommends",
+                           "--download-only", *names]).returncode == 0:
+            return
+        if os.path.isfile(MIRRORS):
+            subprocess.run(["sudo", "sed", "-i", "/azure/d", MIRRORS])
+
+
 def install():
     """On GitHub, before the row gate. Exit 1 at the first command that fails."""
     def run(folder, *argv):
@@ -122,10 +156,12 @@ def install():
             raise SystemExit(f"guard: paths.npm names {folder}, which has no package-lock.json")
         run(folder, "npm", "ci")
         if os.path.isdir(f"{folder}/node_modules/playwright"):
+            fetch_packages(folder, "npx", "playwright")
             run(folder, "npx", *browser)
     if os.path.isfile("requirements.txt"):
         run(".", "pip", "install", "-r", "requirements.txt")
         if re.search(r"(?mi)^\s*(pytest-)?playwright\b", read("requirements.txt")):
+            fetch_packages(".", "python3", "-m", "playwright")
             run(".", "python3", "-m", *browser)
     return 0
 
