@@ -1,5 +1,8 @@
 # From apcanario/toolkit guard/: change it there, not here. The job `gate` is a required check on main.
 # No path filter on purpose: a required check that never reports blocks the merge for ever. The job itself decides.
+# Three jobs. `plan` asks gate.py if the tests of this change are long enough for more than one machine. `part`: one
+# machine for each share of the steps, all at the same time; skipped when one machine is enough. `gate`: the guard's own
+# checks, and the tests (one machine) or the verdict on every machine. How it works: guard/README.md of the toolkit.
 name: gate
 
 on:
@@ -13,13 +16,100 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    name: gate plan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      start: ${{ steps.clock.outputs.start }}
+      attempt: ${{ github.run_attempt }}
+      split: ${{ steps.split.outputs.split }}
+      cells: ${{ steps.split.outputs.cells }}
+      took: ${{ steps.split.outputs.took }}
+    steps:
+      - name: Start the clock
+        id: clock
+        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      # The merge commit of the pull request: its first parent is the tip of main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: One machine or more?
+        id: split
+        env:
+          GATE_PRIVATE: ${{ github.event.repository.private }}
+          START: ${{ steps.clock.outputs.start }}
+        run: |
+          set -o pipefail
+          sh scripts/guard/run.sh split --base HEAD^1 | tee -a "$GITHUB_OUTPUT"
+          echo "took=$(( $(date +%s) - START ))" >> "$GITHUB_OUTPUT"
+
+  part:
+    name: gate part ${{ matrix.n }} (${{ matrix.name }})
+    needs: plan
+    if: needs.plan.outputs.split == 'true'
+    runs-on: ubuntu-26.04 # the same as gate
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false # one look shows every step that fails
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.cells) }}
+    outputs: # one for each machine: gate.py CELLS. A machine writes only its own
+      c1: ${{ steps.cell.outputs.c1 }}
+      c2: ${{ steps.cell.outputs.c2 }}
+      c3: ${{ steps.cell.outputs.c3 }}
+      c4: ${{ steps.cell.outputs.c4 }}
+      c5: ${{ steps.cell.outputs.c5 }}
+      c6: ${{ steps.cell.outputs.c6 }}
+      c7: ${{ steps.cell.outputs.c7 }}
+      c8: ${{ steps.cell.outputs.c8 }}
+      c9: ${{ steps.cell.outputs.c9 }}
+      c10: ${{ steps.cell.outputs.c10 }}
+    steps:
+      - name: Start the clock
+        id: clock
+        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      # The merge commit of the pull request: its first parent is the tip of main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: hashFiles('**/package-lock.json') != ''
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install what the row gate needs
+        run: sh scripts/guard/run.sh install # npm (root and paths.npm), requirements.txt, Chromium for a Playwright in one
+
+      - name: Run the steps of this machine
+        id: cell
+        env:
+          CELL: ${{ toJSON(matrix) }}
+          START: ${{ steps.clock.outputs.start }}
+        run: sh scripts/guard/run.sh cell --base HEAD^1
+
   gate:
+    needs: [plan, part]
+    if: always() # never skipped: GitHub counts a skipped required check as passed
     runs-on: ubuntu-26.04 # the same as design-baselines.yml, which makes the pictures
     timeout-minutes: 45
     steps:
       - name: Start the clock
         id: clock
         run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: A run that was stopped is red at once, and the next push does not wait for it
+        if: needs.plan.result == 'cancelled' || needs.part.result == 'cancelled'
+        run: |
+          echo "::error::The run was stopped, or a machine took longer than its limit. Not proved, so it fails."
+          exit 1
 
       # The merge commit of the pull request: its first parent is the tip of main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,13 +124,13 @@ jobs:
           sh scripts/guard/run.sh kind --base HEAD^1 | tee -a "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.kind.outputs.code == 'true' && hashFiles('**/package-lock.json') != ''
+        if: steps.kind.outputs.code == 'true' && needs.plan.outputs.split == 'false' && hashFiles('**/package-lock.json') != ''
         with:
           node-version: 22
           package-manager-cache: false
 
       - name: Install what the row gate needs
-        if: steps.kind.outputs.code == 'true'
+        if: steps.kind.outputs.code == 'true' && needs.plan.outputs.split == 'false' # else the machines have it
         run: sh scripts/guard/run.sh install # npm (root and paths.npm), requirements.txt, Chromium for a Playwright in one
 
       - name: Install the pinned tools
@@ -50,20 +140,32 @@ jobs:
           sh scripts/guard/tools.sh "$RUNNER_TEMP/guard-bin" "$WANT"
           echo "$RUNNER_TEMP/guard-bin" >> "$GITHUB_PATH"
 
+      # GitHub's own word for each job (result), the plan, and what each machine wrote. guard.py: split_verdict
       - name: Verify
+        id: verify
         env:
           GH_TOKEN: ${{ github.token }}
+          GATE_PRIVATE: ${{ github.event.repository.private }}
+          GATE_PLAN: ${{ needs.plan.result }}
+          GATE_SPLIT: ${{ needs.plan.outputs.split }}
+          GATE_CELLS: ${{ needs.plan.outputs.cells }}
+          GATE_PART: ${{ needs.part.result }}
+          GATE_SAID: ${{ toJSON(needs.part.outputs) }}
         run: sh scripts/guard/verify.sh --ci --base HEAD^1
 
-      # Read by step P7: gh api repos/<repo>/check-runs/<id>/annotations
+      # Read by a person and by step P7: gh api repos/<repo>/check-runs/<id>/annotations
+      # A verify that did not end green, or that never ran, is red here too.
       - name: Write the seconds
         if: always()
         env:
-          START: ${{ steps.clock.outputs.start }}
+          VERDICT: ${{ steps.verify.outcome }}
+          OWN: ${{ steps.clock.outputs.start }}
           CODE: ${{ steps.kind.outputs.code }}
+          PLAN_START: ${{ needs.plan.outputs.start }}
+          PLAN_ATTEMPT: ${{ needs.plan.outputs.attempt }}
+          PLAN_TOOK: ${{ needs.plan.outputs.took }}
+          GATE_SPLIT: ${{ needs.plan.outputs.split }}
+          GATE_SAID: ${{ toJSON(needs.part.outputs) }}
         run: |
-          secs=$(( $(date +%s) - START ))
-          line="seconds=$secs code=${CODE:-unknown}"
-          echo "::notice title=gate-seconds::$line"
-          echo "gate: $line" >> "$GITHUB_STEP_SUMMARY"
-          if [ -f scripts/guard/run.sh ]; then sh scripts/guard/run.sh time --seconds "$secs"; fi
+          if [ -f scripts/guard/run.sh ]; then sh scripts/guard/run.sh time; fi
+          [ "$VERDICT" = success ]

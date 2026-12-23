@@ -9,6 +9,8 @@ The tier: every step of the row gate runs with GATE_TIER=small, of the full run 
 check that loops over seeds or cases uses its small count when GATE_TIER is "small", else its full count; a check
 that asserts a share (a percentage over many seeds) runs only at full. A repo with no such loop ignores it.
     gate.py run --full --part <name>   one part of the full run (a CI matrix cell)
+    gate.py split --base <ref> [--public]   how the check `gate` shares the plan out over machines, as JSON
+    gate.py run --base <ref> --only <step>... --report <file>   the steps of one of those machines
 
 Options: --repo <dir> (default: the current folder), --config <file> (default: <repo>/.agent/gate.toml),
 --fresh (ignore the ledger).
@@ -18,6 +20,7 @@ Config: .agent/gate.toml, see gate/README.md and gate/adopt/. Standard library o
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shlex
@@ -32,6 +35,12 @@ PROFILE = os.path.join(".agent", "profile.toml")
 UNIT = "unit"
 TYPECHECK = "typecheck"
 TIER = "GATE_TIER"
+# The split of the check `gate` over machines (guard/files/.github/workflows/gate.yml).
+MACHINES = 12          # at most, for one pull request. GitHub gives the account 20 at a time, for all repos
+CELLS = MACHINES - 2   # one plans, one gives the verdict; gate.yml has an output for each of the rest
+SAVES = 120            # THE RULE: split only when it takes more than this many seconds off the tests. A split costs about 60
+UNKNOWN = 60           # seconds of a step that [split.seconds] does not name
+STEP = re.compile(r"[\w.:/-]+")
 
 
 # ---------------------------------------------------------------- globs
@@ -65,7 +74,7 @@ def matches(path: str, globs) -> bool:
 
 # ---------------------------------------------------------------- config
 
-COMMANDS = (("unit", "typecheck"), ("unit", "related"), ("unit", "full"), ("smoke", "build"), ("smoke", "command"))
+COMMANDS = (("unit", "typecheck"), ("unit", "related"), ("unit", "full"), ("unit", "list"), ("smoke", "build"), ("smoke", "command"))
 SHELL = set("&|;<>()")
 
 
@@ -97,6 +106,35 @@ def one_program(cfg: dict) -> None:
 
 def is_unittest(words: list) -> bool:
     return any(words[i:i + 2] == ["-m", "unittest"] for i in range(len(words)))
+
+
+def split_config(cfg: dict) -> None:
+    """[split] on, [split.seconds], and unit.shards with the two things that it needs."""
+    split, unit = cfg.setdefault("split", {}), cfg["unit"]
+    secs = split.setdefault("seconds", {})
+    if not isinstance(split.get("on", True), bool):
+        raise SystemExit("gate.toml: split.on must be true or false")
+    if not isinstance(secs, dict) or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 for v in secs.values()):
+        raise SystemExit("gate.toml: split.seconds must be a table of step = seconds")
+    known = {TYPECHECK, UNIT, *cfg["smoke"]["parts"]}
+    if set(secs) - known:
+        raise SystemExit(f"gate.toml: split.seconds names steps that are not there: {sorted(set(secs) - known)}")
+    shards = unit.setdefault("shards", 1)
+    if isinstance(shards, bool) or not isinstance(shards, int) or not 1 <= shards <= CELLS:
+        raise SystemExit(f"gate.toml: unit.shards must be a number from 1 to {CELLS}")
+    if shards > 1:
+        if not unit.get("full") or not unit.get("list") or not all(w in str(unit.get("shard")) for w in ("{n}", "{of}")):
+            raise SystemExit('gate.toml: unit.shards needs unit.full, unit.shard with {n} and {of} (`--shard={n}/{of}`), and unit.list, '
+                             "the command that prints each test file on its own line (`npx vitest list --filesOnly`). "
+                             "Without the list nobody can prove that each file runs in one shard")
+        words = shlex.split(unit["full"])
+        if is_unittest(words) or words[0] in ("sh", "bash") or words[:1] == ["npm"]:
+            raise SystemExit("gate.toml: unit.shard is added at the end of unit.full, so unit.full must be the test runner itself "
+                             f"(`npx vitest run`), not: {unit['full']}")
+        same = [[w for w in shlex.split(unit.get(k) or unit["full"]) if w not in ("related", "run", "--run")] for k in ("related", "full")]
+        if same[0] != same[1]:
+            raise SystemExit("gate.toml: with unit.shards the shards of unit.full run in place of unit.related, so both must be the same "
+                             f"runner (`npx vitest related --run`, `npx vitest run`), not: {unit['related']} | {unit['full']}")
 
 
 def can_exclude(cfg: dict) -> None:
@@ -163,6 +201,7 @@ def load_config(path: str) -> dict:
         raise SystemExit("gate.toml: smoke.full_only names every part and there is no unit.full, so the row gate would run "
                          "nothing. Set unit.full, or take a part out of smoke.full_only")
     can_exclude(cfg)
+    split_config(cfg)
     return cfg
 
 
@@ -233,7 +272,7 @@ def make_plan(cfg: dict, changed: list, full: bool = False, only_part: str | Non
         return ", ".join(dict.fromkeys("a file in a data folder" if f in hidden else f for f in files))
     shown = [f for f in changed if f not in hidden] + ([f"({len(hidden)} in the data folders)"] if hidden else [])
     plan = {"changed": shown, "kind": None, "typecheck": None, "unit": None, "parts": [],
-            "quarantined": [], "seed": {}, "build": None, "reasons": {}, "unlisted": [], "full_only": []}
+            "quarantined": [], "seed": {}, "build": None, "reasons": {}, "unlisted": [], "full_only": [], "mapped": []}
     if full:
         plan["kind"] = "full"
         parts = [only_part] if only_part else list(smoke["parts"])
@@ -273,6 +312,7 @@ def make_plan(cfg: dict, changed: list, full: bool = False, only_part: str | Non
                         reasons[p].append(say([f]))
             # vitest related follows static imports only; a test that reads a file by path is named in unit.map
             src = [f for f in code if matches(f, g["source"]) and f not in hidden]
+            plan["mapped"] = sorted({t for f in code for glob, ts in by_path.items() if matches(f, [glob]) for t in ts})
             src += sorted({t for f in code for glob, ts in by_path.items() if matches(f, [glob]) for t in ts} - set(src))
             if src and unit.get("related"):
                 plan["unit"] = unit["related"] + " " + " ".join(shlex.quote(f) for f in src)
@@ -363,20 +403,98 @@ def execute(repo: str, cmd: str, env: dict, timeout: float | None) -> tuple:
     return result, round(time.time() - t0, 1)
 
 
-def run(repo: str, cfg: dict, plan: dict, fresh: bool) -> dict:
-    ledger = {} if fresh else read_ledger(repo)
-    files = repo_files(repo)
-    smoke = cfg["smoke"]
+def steps_of(cfg: dict, plan: dict, shards: int = 1) -> list:
+    """(name, command, globs of its files, environment, time limit) of each step of a plan, in the order of one machine.
+
+    With shards the unit step is the whole suite, not only the related tests: it holds them, and only of the whole suite
+    can the gate prove that each file ran in one shard."""
+    smoke, unit = cfg["smoke"], cfg["unit"]
     every = cfg["gate"]["source"] + cfg["gate"]["shared"] + cfg["gate"]["force"]
+    tier = {TIER: plan["seed"].get(TIER)}
     steps = []
-    tier = {TIER: plan["seed"][TIER]}
     if plan["typecheck"]:
         steps.append((TYPECHECK, plan["typecheck"], every, {}, None))
-    if plan["unit"]:
+    if plan["unit"] and shards > 1:
+        whole = without(unit["full"], unit["slow"] + cfg["quarantine"]["tests"])
+        steps += [(f"{UNIT}-{n}-of-{shards}", f"{whole} {shard_flag(cfg, n, shards)}", every, tier, None)
+                  for n in range(1, shards + 1)]
+    elif plan["unit"]:
         steps.append((UNIT, plan["unit"], every, tier, None))
     for p in plan["parts"]:
         env = {**plan["seed"], smoke["parts_env"]: p}
         steps.append((p, smoke["command"], part_globs(cfg, p), env, smoke["timeout_minutes"] * 60))
+    return steps
+
+
+def shard_flag(cfg: dict, n: int, of: int) -> str:
+    return cfg["unit"]["shard"].replace("{n}", str(n)).replace("{of}", str(of))
+
+
+def test_files(repo: str, cfg: dict, flag: str = "") -> list:
+    """What unit.list prints, for one shard or for the whole suite. A line that is no file is an error, not noise."""
+    cmd = without(cfg["unit"]["list"], cfg["unit"]["slow"] + cfg["quarantine"]["tests"]) + (" " + flag if flag else "")
+    got = subprocess.run(argv_of(cmd), cwd=repo, stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
+    files = [line.strip() for line in got.stdout.splitlines() if line.strip()]
+    if got.returncode or not files or any(not os.path.isfile(os.path.join(repo, f)) for f in files):
+        raise ValueError(f"`{cmd}` did not print one test file on each line (exit {got.returncode})")
+    return files
+
+
+def digest(names) -> str:
+    return hashlib.sha256("\0".join(names).encode()).hexdigest()[:16]
+
+
+def share_out(steps: list, cells: int) -> list:
+    """[(name, seconds)] over at most so many machines: the longest first, each to the machine with the least to do.
+
+    The fewest machines that end as early as all of them would: a short step waits for nobody on a machine that it shares."""
+    def over(count):
+        out = [[] for _ in range(count)]
+        for name, secs in sorted(steps, key=lambda s: -s[1]):       # stable: equal times keep the order of the plan
+            min(out, key=lambda c: sum(s for _, s in c)).append((name, secs))
+        return [c for c in out if c]
+
+    def longest(shared):
+        return max(sum(s for _, s in c) for c in shared)
+    if not steps:
+        return []
+    best = longest(over(cells))
+    return next(got for got in map(over, range(1, cells + 1)) if longest(got) <= best)
+
+
+def split(cfg: dict, plan: dict, public: bool) -> dict:
+    """One machine or more? The same input gives the same answer: the job `gate` asks again and compares."""
+    if plan["kind"] == "nothing":
+        return {"split": False, "why": "no test to run", "plan": {}, "cells": []}
+    secs, shards = cfg["split"]["seconds"], cfg["unit"]["shards"] if plan["unit"] else 1
+    parts = plan["parts"]
+    if len(set(parts)) != len(parts) or not all(STEP.fullmatch(p) for p in parts) \
+            or any(re.fullmatch(rf"{TYPECHECK}|{UNIT}(-\d+-of-\d+)?", p) for p in parts):       # one machine takes any name
+        return {"split": False, "why": "two steps have one name, or a name has a space or another sign", "plan": {}, "cells": []}
+    alone = {name: secs.get(name, UNKNOWN) for name, *_ in steps_of(cfg, plan)}
+    steps = [(name, secs.get(UNIT, UNKNOWN) / shards if name.startswith(UNIT + "-") and name not in alone else alone[name])
+             for name, *_ in steps_of(cfg, plan, shards)]
+    shared = share_out(steps, CELLS)
+    longest = max(sum(s for _, s in c) for c in shared)
+    saved = sum(alone.values()) - longest
+    on = cfg["split"].get("on", public)
+    why = f"{round(sum(alone.values()))} s of tests, {round(longest)} s when shared out over {len(shared)}"
+    if not on:
+        why += "; split is off" + ("" if "on" in cfg["split"] else " (the default of a private repo)")
+    return {"split": bool(on and saved > SAVES and len(shared) > 1), "why": why,
+            "plan": {TYPECHECK: bool(plan["typecheck"]), UNIT: bool(plan["unit"]), "parts": plan["parts"]},
+            "cells": [{"n": i, "name": ", ".join(n for n, _ in c), "steps": [n for n, _ in c]} for i, c in enumerate(shared, 1)]}
+
+
+def run(repo: str, cfg: dict, plan: dict, fresh: bool, only: list | None = None) -> dict:
+    ledger = {} if fresh else read_ledger(repo)
+    files = repo_files(repo)
+    steps = steps_of(cfg, plan)
+    if only is not None:                                       # one machine of the split: these steps, or an error
+        table = {st[0]: st for st in [*steps_of(cfg, plan, cfg["unit"]["shards"]), *steps]}
+        if not only or len(set(only)) != len(only) or set(only) - set(table):
+            raise SystemExit(f"gate: --only {only}: this change plans {sorted(table)}")
+        steps = [table[name] for name in only]
     report = {"kind": plan["kind"], "steps": []}
     results, built = [], False
     # an unlisted file is in no glob, so each step gets its hash here; else the ledger would call the step green
@@ -391,16 +509,33 @@ def run(repo: str, cfg: dict, plan: dict, fresh: bool) -> dict:
         if name in plan["parts"] and plan["build"] and not built:
             built = True
             res, secs = execute(repo, plan["build"], {}, None)
-            report["steps"].append({"name": "build", "result": res, "seconds": secs})
+            report["steps"].append({"name": "build", "result": res, "seconds": secs, "setup": True})
             if res != "pass":
                 results.append(res)
                 break
+        shard = re.fullmatch(UNIT + r"-(\d+)-of-(\d+)", name) if name not in plan["parts"] else None
+        if shard:                                              # which files are in it, for the proof in the job `gate`
+            try:
+                mine = test_files(repo, cfg, shard_flag(cfg, *map(int, shard.groups())))
+                listed = test_files(repo, cfg)
+                # a test that unit.map asks for by name and that the runner does not list would run in no shard
+                lost = [t for t in plan.get("mapped", []) if t not in {os.path.normpath(f).replace(os.sep, "/") for f in listed}
+                        and not matches(t, cfg["unit"]["slow"] + cfg["quarantine"]["tests"])]
+                if lost:
+                    raise ValueError(f"unit.map asks for {', '.join(lost)}, and unit.list does not print it")
+                whole = sorted(digest([f]) for f in listed)
+                report.setdefault("shards", []).append({"step": name, "files": [digest([f]) for f in mine], "all": digest(whole)})
+            except (ValueError, OSError) as e:
+                print(f"gate: {name}: {e}", flush=True)
+                report["steps"].append({"name": name, "result": "fail", "seconds": 0})
+                results.append("fail")
+                continue
         result, secs = execute(repo, cmd, env, timeout)
         ledger[name] = {"fingerprint": fp, "result": result, "seconds": secs, "when": time.strftime("%Y-%m-%dT%H:%M:%S")}
         write_ledger(repo, ledger)
         report["steps"].append({"name": name, "result": result, "seconds": secs})
         results.append(result)
-    report["passed"] = all(r == "pass" for r in results)
+    report["passed"] = all(r == "pass" for r in results) and (only is None or len(results) == len(steps))
     report["seconds"] = round(sum(s["seconds"] for s in report["steps"]), 1)
     report["quarantined"] = plan["quarantined"]
     return report
@@ -413,13 +548,16 @@ def main(argv=None) -> int:
     if argv[:1] == ["unittest"]:                               # written by without(), not a command for a person
         return run_unittest(argv)
     ap = argparse.ArgumentParser(prog="gate.py", description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=["plan", "run"])
+    ap.add_argument("command", choices=["plan", "run", "split"])
     ap.add_argument("--base", help="git ref to diff against (the commit before the row)")
     ap.add_argument("--full", action="store_true", help="every part, full unit suite, full seed tier")
     ap.add_argument("--part", help="with --full: only this part")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--config")
     ap.add_argument("--fresh", action="store_true", help="ignore the ledger")
+    ap.add_argument("--public", action="store_true", help="with split: the repo is public, so split.on is true when gate.toml does not say")
+    ap.add_argument("--only", action="append", metavar="STEP", help="run only this step of the plan (more than once is fine)")
+    ap.add_argument("--report", help="write the report of run to this file too")
     a = ap.parse_args(argv)
     repo = os.path.abspath(a.repo)
     cfg = load_config(a.config or os.path.join(repo, ".agent", "gate.toml"))
@@ -427,6 +565,8 @@ def main(argv=None) -> int:
         ap.error("give --base <ref>, or --full")
     if a.part and not a.full:
         ap.error("--part needs --full")
+    if a.full and (a.only or a.command == "split"):
+        ap.error("--only and split are for a change, not for --full")
     changed = [] if a.full else changed_files(repo, a.base)
     plan = make_plan(cfg, changed, full=a.full, only_part=a.part, data=data_folders(repo))
     if plan["unlisted"]:
@@ -437,13 +577,21 @@ def main(argv=None) -> int:
     if a.command == "plan":
         print(json.dumps(plan, indent=2))
         return 0
+    if a.command == "split":
+        print(json.dumps(split(cfg, plan, a.public)))
+        return 0
     if plan.get("shared_only"):
         print(f"gate: note: only in gate.shared, so NOTHING ran: {', '.join(plan['shared_only'])}. "
               "Add it to gate.source, smoke.map or smoke.default_for.", file=sys.stderr)
+    if plan["kind"] == "nothing" and a.only:
+        raise SystemExit(f"gate: --only {a.only}: this change plans no step")
     if plan["kind"] == "nothing":
         print(json.dumps({"kind": "nothing", "passed": True, "seconds": 0, "steps": []}, indent=2))
         return 0
-    report = run(repo, cfg, plan, a.fresh)
+    report = run(repo, cfg, plan, a.fresh, a.only)
+    if a.report:
+        with open(a.report, "w", encoding="utf-8") as fh:
+            json.dump(report, fh)
     print(json.dumps(report, indent=2))
     return 0 if report["passed"] else 1
 
