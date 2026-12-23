@@ -5,6 +5,7 @@ One entry per session: date, row, the models that actually ran, what was built, 
 ## [Unreleased]
 
 - Fixed: an error on the first frame of the home screen on some starts.
+- Project template updated to v0.27.0-22-g98390dc.
 
 ## 2026-12-23: guard of toolkit v0.27.0 (no row)
 
