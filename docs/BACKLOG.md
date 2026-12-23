@@ -164,21 +164,6 @@ Paste: names ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
 You see: four new ANDROID_ names in the list
 Minutes: 5
 
-### 23-ruleset-on-main · Make the checks gate and guard required on main (S · needs Pedro)
-
-After the merge of the pipeline pull request. Without it the two checks report and block nothing.
-
-#### For Pedro
-Device: laptop
-App: terminal, in a clone of apcanario/toolkit (newest main)
-Button: Enter
-Paste:
-```
-sh guard/ruleset.sh --apply 4rk4d3
-```
-You see: the script ends with no error
-Minutes: 3
-
 ## Ready
 
 ### 21-release-page-ready-line · The release check needs the line: release: page ready (S)
@@ -194,6 +179,23 @@ Play listing: `docs/play/` screenshots and listing text name five games and are 
 Section: Proposed
 
 ## Done
+
+### 23-ruleset-on-main · Make the checks gate and guard required on main (S · closed 2026-12-23)
+
+After the merge of the pipeline pull request. Without it the two checks report and block nothing.
+
+#### For Pedro
+Device: laptop
+App: terminal, in a clone of apcanario/toolkit (newest main)
+Button: Enter
+Paste:
+```
+sh guard/ruleset.sh --apply 4rk4d3
+```
+You see: the script ends with no error
+Minutes: 3
+
+Done 2026-12-23: the ruleset `guard-main` is active on `main` (read from the GitHub API). A pull request, `gate` and `guard` are required. No direct push was tried.
 
 ### 09-bug-hub-life-js-throws-when-the-first-frame-time · Bug: hub/life.js throws when the first frame time is earlier (S)
 

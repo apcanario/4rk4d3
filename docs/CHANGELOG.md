@@ -7,6 +7,18 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
+## 2026-12-23: the record brought up to date (restructure row CL)
+
+Models that ran: one cloud session, no agents (not named here: no model name in pushed files).
+
+Compared the merged pull requests and the commits on `main` since 20 December with this file and the other records. Added the entry below. Row `23-ruleset-on-main` is done: the ruleset `guard-main` is active on `main` since 23 December (read from the GitHub API: a pull request, `gate` and `guard` are required, no forced push, no deletion; no direct push was tried). `docs/NEXT.md` no longer asks for a merge or the ruleset script. `docs/PLAY.md`: two sentences that were no longer true (a push to `main`, the contact email still to replace). `portfolio/notes.md`: dated notes since 11 December. Not changed: the case in `portfolio/` (the PF2 pull request holds it). No shipped file changed; sw.js cache unchanged.
+
+Found, not fixed: `tools/android-smoke.sh` (the manual emulator job) still taps the Stack card, which v2 removed; `docs/PLAY.md`, section 5, describes the script as it is.
+
+## 2026-12-23: guard of toolkit v0.28.0 and v0.28.1, project template (no row)
+
+Made by the scripts of `apcanario/toolkit`. v0.28.0 lets the check `gate` run on several machines. v0.28.1 stops a slow download and tries another server. The project template is at v0.27.0-22-g98390dc. No change of the app.
+
 ## 2026-12-23: guard of toolkit v0.27.0 (no row)
 
 - `guard/install.py` of `apcanario/toolkit` v0.27.0. It brings `.gitleaks.toml`, a settings file of the secret scan: `tests/check.py` and `.agent/gate.toml` name it as not shipped, as `.gitleaksignore`. No app change.
