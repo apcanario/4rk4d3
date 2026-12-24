@@ -5,7 +5,7 @@
 // file under the new name, takes over at once and deletes the old caches.
 // The next launch runs the new files. Add any new shipped file to FILES.
 
-const VERSION = 'rlx-v38';
+const VERSION = 'rlx-v39';
 
 const FILES = [
   './',
@@ -23,6 +23,7 @@ const FILES = [
   './engines/haptics-native.js',
   './engines/random.js',
   './engines/stage.js',
+  './engines/LICENSE',
   './hub/main.js',
   './hub/cards.js',
   './hub/life.js',

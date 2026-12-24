@@ -83,12 +83,10 @@ export function pixelStage(canvas, { draw, width, rows = 1, edges }) {
     draw(g, size);
     const { w, h, k, x, y } = size, right = x + w * k, bottom = y + h * k, to = /** @type {CanvasRenderingContext2D} */ (view);
     to.imageSmoothingEnabled = false;
-    // what is left over round the picture goes on with its last column and row
-    if (x > 0) to.drawImage(small, 0, 0, 1, h, 0, y, x, h * k);
-    if (right < W) to.drawImage(small, w - 1, 0, 1, h, right, y, W - right, h * k);
-    if (y > 0) to.drawImage(small, 0, 0, w, 1, 0, 0, W, y);
-    if (bottom < H) to.drawImage(small, 0, h - 1, w, 1, 0, bottom, W, H - bottom);
-    to.drawImage(small, 0, 0, w, h, x, y, w * k, h * k);
+    // the picture, and what is left over round it: each side goes on with the last column or row beside it, each corner with the pixel in it
+    for (const [sy, sh, top, high] of [[0, h, y, h * k], [0, 1, 0, y], [h - 1, 1, bottom, H - bottom]])
+      for (const [sx, sw, left, wide] of [[0, 1, 0, x], [w - 1, 1, right, W - right], [0, w, x, w * k]])
+        if (wide > 0 && high > 0) to.drawImage(small, sx, sy, sw, sh, left, top, wide, high);
   }
 
   const watch = new ResizeObserver(list => {

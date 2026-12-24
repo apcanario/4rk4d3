@@ -164,10 +164,6 @@ Paste: names ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
 You see: four new ANDROID_ names in the list
 Minutes: 5
 
-### 29-the-strip-above-and-under-the-picture-is-a-few-p · The strip above and under the picture is a few pixels to the side (S · waits for toolkit: pixelStage draws the top and bottom strips over the width of the picture, from its x, and then the corners)
-
-Known fault 9 of tests/front/README.md. In pixelStage (stage.js) the first and last row are drawn from 0 over W; they must be drawn from x over w * k. Then the record of the front is made again.
-
 ## Inbox
 
 ### 18-play-listing-docs-play-screenshots-and-listing-t · Play listing: docs/play/ screenshots and listing text name five
@@ -177,6 +173,18 @@ Play listing: `docs/play/` screenshots and listing text name five games and are 
 Section: Proposed
 
 ## Done
+
+### 31-a-touch-before-the-game-s-page-is-there-left-the · A touch before the game's page is there left the hub deaf (S · closed 2026-12-24)
+
+A second touch while the game's page was still on its way (a double tap on a card, a slow phone), then back: no card opened until a new load. And a finger that came so early did nothing until it lifted. Entry in docs/CHANGELOG.md, 2026-12-24, row RLX-4.
+
+### 30-the-tap-after-a-quick-stroke-measured-none-is-lo · The tap after a quick stroke: measured, none is lost (S · closed 2026-12-24)
+
+Chromium takes a quick stroke for a throw and drops the click of the next tap. rlx hears pointers, not clicks, so a person loses nothing. Kept as a test (part strokes of tests/check.py). Entry in docs/CHANGELOG.md, 2026-12-24, row RLX-4.
+
+### 29-the-strip-above-and-under-the-picture-is-a-few-p · The strip above and under the picture is a few pixels to the side (S · closed 2026-12-24)
+
+Known fault 9 of tests/front/README.md. In pixelStage (stage.js) the first and last row are drawn from 0 over W; they must be drawn from x over w * k. Then the record of the front is made again.
 
 ### 28-what-the-fresh-player-found-the-hub-went-deaf-an · What the fresh player found: the hub went deaf, and five smaller faults (M · closed 2026-12-24)
 

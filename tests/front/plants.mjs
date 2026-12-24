@@ -6,7 +6,8 @@ export const PLANTS = [
   // ---- the pixel stage ----
   { name: 'the scale is one step smaller', files: engine('stage')('Math.floor(W / width)', 'Math.floor(W / width) - 1'), runs: ['hub: big'] },
   { name: 'the picture is 1 pixel to the right', files: engine('stage')('x: Math.floor((W', 'x: 1 + Math.floor((W'), runs: ['hub: small'] },
-  { name: 'the last column at the right is not drawn', files: engine('stage')('if (right < W)', 'if (right + 1 < W)'), runs: ['hub: big'] },
+  { name: 'the last column at the right is not drawn', files: engine('stage')('right, W - right]', 'right, W - right - 1]'), runs: ['hub: big'] },
+  { name: 'the strip above the picture begins at the side of the screen', files: engine('stage')('[0, w, x, w * k]]', '[0, w, top < y ? 0 : x, w * k]]'), runs: ['pool: a played run, big'] },
   { name: 'the width of a real phone is read from the page and not from the screen', files: engine('stage')('toW = sure ? exact.inlineSize', 'toW = sure ? Math.round(canvas.clientWidth * ratio)'), runs: ['sizes: a real phone'] },
   { name: 'after a turn the canvas is empty until the next frame', files: engine('stage')('    render();   ', '    requestAnimationFrame(render);   '), runs: ['bricks: the phone is turned'] },
   { name: 'a finger is read half a pixel to the side', files: engine('stage')('- size.x)', '- size.x + size.k / 2)'), runs: ['pool: pulls'] },

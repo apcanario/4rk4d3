@@ -30,7 +30,7 @@ import tempfile
 import threading
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "tests" / "out"
@@ -2313,6 +2313,288 @@ def run_touches(browser, base):
     check(not errors, f"[{tag}] no page errors {errors}")
 
 
+def run_strips(browser, base):
+    """What is left over round the picture goes on with the pixels beside it, square for square (known fault 9 of
+    tests/front/README.md): each row above and under it is its first or last row, each column beside it its first or last."""
+    for w, h, dpr in ((393, 873, 3), (390, 844, 3), (411, 914, 2.625), (412, 915, 2.625)):
+        ctx = new_context(browser, w, h, dpr)
+        for name, path in (("hub", ""), ("bricks", "games/bricks/index.html"), ("pool", "games/pool/index.html")):
+            page = ctx.new_page()
+            page.goto(base + path)
+            page.wait_for_function(GAME_READY.get(name, "document.getElementById('screen').dataset.hits"))
+            v = view_of(page)
+            got = page.evaluate("""(v) => {
+              const c = document.getElementById('screen'), W = c.width, H = c.height, d = new Uint32Array(c.getContext('2d').getImageData(0, 0, W, H).data.buffer);
+              const right = v.ox + 135 * v.scale, bottom = v.oy + v.H * v.scale, into = (n, from, to) => Math.min(to - 1, Math.max(from, n));
+              let left = 0, wrong = 0;
+              for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const px = into(x, v.ox, right), py = into(y, v.oy, bottom);
+                if (px === x && py === y) continue;
+                left++;
+                if (d[y * W + x] !== d[py * W + px]) wrong++;
+              }
+              return { above: v.oy, beside: v.ox, left, wrong };
+            }""", v)
+            check(got["above"] > 0 and got["beside"] > 0 and got["wrong"] == 0, f"[strips {w}x{h}@{dpr}] {name}: what is left over round the picture goes on with the pixels beside it {got}")
+            page.close()
+        ctx.close()
+
+
+def run_early(browser, base):
+    """A finger that comes down while the game's page is still on its way (a double tap on a card, a slow phone).
+    Chromium gives the hub no pointer events any more when that page is swapped or taken away under a touch: no card
+    opened until a new load. And the finger must play when the game is there. Real touches; the page is held back."""
+    tag = "early 360x800"
+    look = {"bricks": "(() => { const s = window.__bricks.snapshot(); return s.fingers === 1 && s.mode !== 'paused' && Math.round(s.game.paddleX); })()",
+            "pool": "(() => { const s = window.__pool.snapshot(); return s.aiming; })()"}
+    for card in GAMES:
+        for kind in ("tap", "swap", "held", "plays", "no page", "no answer"):
+            ctx = browser.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=DPR, is_mobile=True, has_touch=True, service_workers="block", reduced_motion="reduce")
+            ctx.add_init_script(VIBRATE_STUB)
+            page = ctx.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(base)
+            at = hits(page)[card]
+            held = []
+            page.route(f"**/games/{card}/index.html", lambda route: held.append(route))
+            cdp = ctx.new_cdp_session(page)
+            touch = lambda name, *points: cdp.send("Input.dispatchTouchEvent", {"type": name, "touchPoints": [{"id": 0, "x": x, "y": y} for x, y in points]})
+            touch("touchStart", (at["x"], at["y"]))
+            page.wait_for_timeout(40)
+            touch("touchEnd")
+            page.wait_for_function(f"document.body.dataset.game === '{card}'")
+            page.wait_for_timeout(200)
+            touch("touchStart", (180, 500))
+            page.wait_for_timeout(40)
+            if kind == "tap":
+                touch("touchEnd")
+            while not held:
+                page.wait_for_timeout(20)
+            if kind in ("no page", "no answer"):  # the hub stays usable: back, and the next tap
+                if kind == "no page":
+                    held[0].abort()
+                    page.wait_for_timeout(200)
+                touch("touchMove", (190, 520))
+                page.evaluate("history.back()")
+                page.wait_for_function("!document.body.dataset.game")
+                touch("touchEnd")
+                if kind == "no answer":
+                    held[0].abort()
+                page.unroute(f"**/games/{card}/index.html")
+                touch("touchStart", (at["x"], at["y"]))
+                page.wait_for_timeout(40)
+                touch("touchEnd")
+                page.wait_for_timeout(200)
+                again = page.evaluate("[document.body.dataset.game || null, document.querySelectorAll('iframe').length]")
+                check(again == [card, 1] and not errors, f"[{tag}] {card}: its page never came ({kind}), a finger down, back, and the next tap opens the card {again} {errors}")
+                ctx.close()
+                continue
+            held[0].continue_()
+            if kind == "swap":
+                page.wait_for_timeout(15)
+                touch("touchEnd")
+            frame = game_frame(page, card)
+            while frame is None:
+                page.wait_for_timeout(20)
+                frame = game_frame(page, card)
+            frame.wait_for_function(GAME_READY[card])
+            page.wait_for_timeout(100)
+            if kind == "plays":
+                before = frame.evaluate("window.__bricks ? Math.round(window.__bricks.snapshot().game.paddleX) : 0")
+                for i in range(1, 9):
+                    touch("touchMove", (180 + 5 * i, 500 + 6 * i))
+                    page.wait_for_timeout(20)
+                now = frame.evaluate(look[card])
+                touch("touchEnd")
+                page.wait_for_timeout(60)
+                after = frame.evaluate("window.__bricks ? [window.__bricks.snapshot().fingers, window.__bricks.snapshot().mode] : [window.__pool.snapshot().aiming, window.__pool.snapshot().moving]")
+                fine = (now > before and after == [0, "paused"]) if card == "bricks" else (now is True and after == [False, True])
+                check(fine, f"[{tag}] {card}: a finger that was down before the game was there plays when it is ({before} to {now}), and its lift is heard {after}")
+            page.evaluate("history.back()")
+            page.wait_for_function("!document.body.dataset.game")
+            page.wait_for_timeout(100)
+            if kind == "held":
+                touch("touchEnd")
+                page.wait_for_timeout(60)
+            page.unroute(f"**/games/{card}/index.html")
+            touch("touchStart", (at["x"], at["y"]))
+            page.wait_for_timeout(40)
+            touch("touchEnd")
+            page.wait_for_timeout(200)
+            again = page.evaluate("[document.body.dataset.game || null, document.querySelectorAll('iframe').length]")
+            check(again == [card, 1] and not errors, f"[{tag}] {card}: a finger ({kind}) before the game was there, back, and the next tap opens a card {again} {errors}")
+            ctx.close()
+
+
+def run_fingers(browser, base):
+    """More than one finger round an opening. A touch that comes while another finger is on the hub is told to the
+    hub as a touch and to the game as a pointer: the hub must know it, or it takes the game away under that finger and
+    hears no tap any more. And a finger that moved before the game was there is judged by where it began."""
+    tag = "fingers 360x800"
+    errors = []
+
+    def start(card, hold):
+        ctx = browser.new_context(viewport={"width": 360, "height": 800}, device_scale_factor=DPR, is_mobile=True, has_touch=True, service_workers="block", reduced_motion="reduce")
+        ctx.add_init_script(VIBRATE_STUB)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base)
+        held = []
+        if hold:
+            page.route(f"**/games/{card}/index.html", lambda route: held.append(route))
+        cdp = ctx.new_cdp_session(page)
+        touch = lambda name, *points: cdp.send("Input.dispatchTouchEvent", {"type": name, "touchPoints": [{"id": i, "x": x, "y": y} for i, x, y in points]})
+        return ctx, page, held, touch, hits(page)[card]
+
+    def ready(page, card):
+        page.wait_for_function(f"document.body.dataset.game === '{card}'")
+        frame = game_frame(page, card)
+        while frame is None:
+            page.wait_for_timeout(20)
+            frame = game_frame(page, card)
+        frame.wait_for_function(GAME_READY[card])
+        page.wait_for_timeout(150)
+        return frame
+
+    for card in GAMES:
+        ctx, page, _, touch, at = start(card, False)
+        touch("touchStart", (0, at["x"], at["y"]))
+        page.wait_for_timeout(40)
+        touch("touchStart", (0, at["x"], at["y"]), (1, 180, 150))
+        page.wait_for_timeout(40)
+        touch("touchEnd", (0, at["x"], at["y"]))  # touchEnd names the finger that lifts
+        ready(page, card)
+        touch("touchStart", (0, 180, 500), (1, 180, 150))  # the phone gives the first number again
+        page.wait_for_timeout(60)
+        page.evaluate("history.back()")
+        page.wait_for_function("!document.body.dataset.game")
+        page.wait_for_timeout(60)
+        touch("touchEnd", (0, 180, 500))
+        touch("touchEnd")
+        page.wait_for_timeout(60)
+        left = page.evaluate("document.querySelectorAll('iframe').length")
+        touch("touchStart", (0, at["x"], at["y"]))
+        page.wait_for_timeout(40)
+        touch("touchEnd")
+        page.wait_for_timeout(200)
+        again = page.evaluate("document.body.dataset.game || null")
+        check(left == 0 and again == card, f"[{tag}] {card}: a finger rests on the hub, another is down in the game, back: the game goes ({left} left) and the next tap opens the card ({again})")
+        ctx.close()
+
+        # held still, or at the edge of the screen, when the game comes
+        ctx, page, held, touch, at = start(card, True)
+        touch("touchStart", (0, at["x"], at["y"]))
+        page.wait_for_timeout(40)
+        touch("touchEnd")
+        page.wait_for_function(f"document.body.dataset.game === '{card}'")
+        to = (345, 500) if card == "bricks" else (180, 570)
+        touch("touchStart", (0, 180, 500))
+        touch("touchMove", (0, (180 + to[0]) / 2, (500 + to[1]) / 2))
+        touch("touchMove", (0, *to))
+        page.wait_for_timeout(40)
+        while not held:
+            page.wait_for_timeout(20)
+        held[0].continue_()
+        frame = ready(page, card)
+        if card == "bricks":
+            got = frame.evaluate("[window.__bricks.snapshot().fingers, Math.round(window.__bricks.snapshot().game.paddleX)]")
+            touch("touchEnd")
+            fine = got[0] == 1 and got[1] > 53
+        else:
+            touch("touchEnd")
+            page.wait_for_timeout(60)
+            got = frame.evaluate("[window.__pool.snapshot().aiming, window.__pool.snapshot().moving]")
+            fine = got == [False, True]
+        check(fine, f"[{tag}] {card}: a finger that moved before the game was there counts from where it began {got}")
+        ctx.close()
+    check(not errors, f"[{tag}] no page errors {errors}")
+
+
+def run_strokes(browser, base):
+    """A tap straight after a quick stroke. Chromium takes the stroke for a throw, also with touch-action: none, and the
+    next tap only stops it: its `click` does not come (237 of 240 with this stroke). rlx hears the pointer itself, so no
+    tap may be lost: a card opens, Bricks takes the finger, Pool takes the pull, and a card opens after the way back."""
+    tag = "strokes 360x800"
+    ctx = new_context(browser, 360, 800)
+    ctx.add_init_script("window.__clicks = 0; addEventListener('click', () => { window.__clicks++; }, true);")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base)
+    at = hits(page)
+    cdp = ctx.new_cdp_session(page)
+    touch = lambda kind, *points: cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"id": 0, "x": x, "y": y} for x, y in points]})
+    game = "document.querySelector('iframe').contentWindow"
+
+    def stroke(x, y):
+        touch("touchStart", (x, y))
+        for i in range(1, 7):
+            touch("touchMove", (x + 40 * i, y - 3 * i))
+        touch("touchEnd")
+
+    def comes(target, what):
+        try:
+            target.wait_for_function(what, timeout=1500)
+            return True
+        except PlaywrightTimeout:
+            return False
+
+    def opens(card):
+        touch("touchStart", (at[card]["x"], at[card]["y"]))
+        touch("touchEnd")
+        return comes(page, f"document.body.dataset.game === '{card}'")
+
+    def back():
+        page.evaluate("document.body.dataset.game && history.back()")
+        comes(page, "!document.body.dataset.game")
+
+    rounds = 6
+    for card in GAMES:
+        ready = f"document.querySelector('iframe') && {game}.{'__bricks' if card == 'bricks' else '__pool'} && {game}.document.readyState === 'complete'"
+        first = after = 0
+        for _ in range(rounds):
+            stroke(60, 200)  # over the sky of the hub
+            first += opens(card)
+            if comes(page, ready):
+                stroke(60, 500)
+            back()
+            after += opens(card)
+            back()
+        check(first == rounds, f"[{tag}] hub: a tap on the card {card} opens it straight after a quick stroke ({first} of {rounds})")
+        check(after == rounds, f"[{tag}] {card}: a quick stroke, back, and the next tap on the card opens it ({after} of {rounds})")
+    came = page.evaluate("window.__clicks")
+    print(f"     for the record: {came} clicks came for {4 * rounds} taps on a card")
+
+    page.goto(base + "games/bricks/index.html")
+    page.wait_for_function(GAME_READY["bricks"])
+    took = left = 0
+    for _ in range(rounds):
+        stroke(60, 500)
+        touch("touchStart", (180, 600))
+        took += comes(page, "(() => { const s = window.__bricks.snapshot(); return s.fingers === 1 && s.mode !== 'paused'; })()")
+        touch("touchEnd")
+        left += comes(page, "(() => { const s = window.__bricks.snapshot(); return s.fingers === 0 && s.mode === 'paused'; })()")
+    check(took == left == rounds, f"[{tag}] bricks: the next touch straight after a quick stroke plays ({took} of {rounds}), and it pauses when it lifts ({left})")
+
+    page.goto(base + "games/pool/index.html")
+    page.wait_for_function(GAME_READY["pool"])
+    aims = 0
+    for _ in range(rounds):
+        stroke(8, 500)  # from the edge: the game leaves it out, the browser does not
+        touch("touchStart", (180, 500))
+        touch("touchMove", (180, 560))
+        aims += comes(page, "window.__pool.snapshot().aiming")
+        touch("touchMove", (180, 500))  # back to where it began: no shot
+        touch("touchEnd")
+        comes(page, "!window.__pool.snapshot().aiming")
+    stroke(60, 500)
+    shot = comes(page, "window.__pool.snapshot().moving")
+    check(aims == rounds and shot, f"[{tag}] pool: a pull straight after a quick stroke aims ({aims} of {rounds}), and a quick stroke is a shot ({shot})")
+    check(not errors, f"[{tag}] no page errors {errors}")
+    ctx.close()
+
+
 def run_version_bump(browser):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="rlx-bump-"))
     site = tmp / "site"
@@ -2519,7 +2801,7 @@ def main():
                          ("pool", run_pool), ("hub-life", run_hub_life), ("hub-first-frame", run_hub_first_frame), ("contrast-hub", run_contrast_hub), ("contrast-pages", run_contrast_pages),
                          ("theme", run_theme), ("theme-play", run_theme_play), ("contrast-hub-dark", lambda b, u: run_contrast_hub(b, u, "dark")),
                          ("contrast-pages-dark", lambda b, u: run_contrast_pages(b, u, "dark")),
-                         ("activation", run_activation), ("touches", run_touches)):
+                         ("activation", run_activation), ("strips", run_strips), ("touches", run_touches), ("early", run_early), ("fingers", run_fingers), ("strokes", run_strokes)):
             if want(name):
                 fn(browser, base)
         if want("version-bump"):

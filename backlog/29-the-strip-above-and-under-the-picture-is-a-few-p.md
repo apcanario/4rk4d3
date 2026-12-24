@@ -2,7 +2,7 @@
 id: 29-the-strip-above-and-under-the-picture-is-a-few-p
 type: code
 size: S
-state: waiting
+state: done
 blocked_by: []
 touches: engines/
 needs_pedro:
@@ -10,6 +10,7 @@ place:
 model:
 done_when: the engine is taken again, and the strip lines up at 393 x 873 with ratio 3
 claim:
+closed: 2026-12-24
 waits_for: toolkit: pixelStage draws the top and bottom strips over the width of the picture, from its x, and then the corners
 ---
 

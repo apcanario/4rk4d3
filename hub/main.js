@@ -64,7 +64,7 @@ onThemeChange(() => requestAnimationFrame(() => screen.render()));
 // Android back gesture returns here. Going back removes the frame: the next
 // opening is a fresh game. The page itself never leaves the hub, so the
 // session clock lives on in memory across games.
-let game = null; // { el, id, shown, touches: the fingers that are down in the game }
+let game = null; // { el, id, shown, fingers: those that are down in the game, to: its canvas, when its page is there, early: the fingers that came before that, each with its first and its last event }
 
 function prepare(t) {
   discard();
@@ -72,16 +72,47 @@ function prepare(t) {
   el.className = 'game';
   el.title = t.name;
   el.src = t.href;
+  el.style.pointerEvents = 'none'; // until its page is there: Chromium gives the hub no pointer events any more when a page is swapped under a finger
   document.body.appendChild(el);
-  const g = { el, id: t.id, shown: false, touches: 0 };
+  const g = { el, id: t.id, shown: false, fingers: new Set(), to: null, early: new Map() };
   game = g;
   el.addEventListener('load', () => {
+    const to = el.contentDocument && el.contentDocument.getElementById('screen');
+    if (!to) return; // no game came (no network, an error): the touches stay with the hub, and back works
+    // Pointers, not touches: with another finger on the hub, the hub gets the touch and the game the pointer.
     const count = (e) => {
-      g.touches = e.touches.length;
-      if (game !== g && !g.touches) el.remove(); // it was left with a finger down: see discard()
+      if (!e.isTrusted) return; // a finger that the hub hands on: it is on the hub
+      if (e.type === 'pointerdown') g.fingers.add(e.pointerId);
+      else g.fingers.delete(e.pointerId);
+      if (game !== g && !g.fingers.size) el.remove(); // it was left with a finger down: see discard()
     };
-    for (const type of ['touchstart', 'touchend', 'touchcancel']) el.contentWindow.addEventListener(type, count, { capture: true, passive: true });
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel']) el.contentWindow.addEventListener(type, count, { capture: true, passive: true });
+    // The game measures its screen in the first frame after this one, and leaves out a touch before that.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (game !== g) return;
+      g.to = to;
+      el.style.pointerEvents = '';
+      for (const [first, last] of g.early.values()) {
+        hand('pointerdown', first);
+        if (last !== first) hand('pointermove', last);
+      }
+    }));
   });
+}
+
+/** The game hears a finger of the hub. */
+function hand(type, e) {
+  const { pointerId, pointerType, isPrimary, clientX, clientY, buttons } = e;
+  if (game.to) game.to.dispatchEvent(new PointerEvent(type, { pointerId, pointerType, isPrimary, clientX, clientY, buttons, bubbles: true, cancelable: true }));
+}
+
+/** A finger that came down over a game before its page was there: the hub has it until it lifts, and hands it on. True if e is of such a finger. */
+function early(e) {
+  if (!game || !game.early.has(e.pointerId)) return false;
+  if (e.type === 'pointermove') game.early.get(e.pointerId)[1] = e;
+  else game.early.delete(e.pointerId);
+  hand(e.type, e);
+  return true;
 }
 
 function show() {
@@ -95,10 +126,10 @@ function show() {
 /** The game goes. With a finger still down in it, it stops and is not seen, and its frame goes when that finger lifts: Chromium gives the page no pointer events any more when a frame is taken away under a touch. */
 function discard() {
   if (!game) return;
-  const { el, touches } = game;
+  const { el, fingers } = game;
   game = null;
   delete document.body.dataset.game;
-  if (!touches) { el.remove(); return; }
+  if (!fingers.size) { el.remove(); return; }
   el.classList.remove('shown');
   el.contentWindow.dispatchEvent(new Event('pagehide'));
 }
@@ -120,10 +151,15 @@ function targetAt(e) {
   return null;
 }
 
+// Pointers, never `click`: after a quick stroke Chromium gives the next tap no click (tests/check.py, part strokes).
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  if (pressed || (game && game.shown)) return;
-  if (atSideEdge(e)) return; // the back gesture's band: a touch that begins here opens nothing
+  if (pressed || atSideEdge(e)) return; // the back gesture's band: a touch that begins here opens nothing
+  if (game && game.shown) { // its page is on its way
+    game.early.set(e.pointerId, [e, e]);
+    hand('pointerdown', e);
+    return;
+  }
   pressed = targetAt(e);
   if (pressed) {
     finger = e.pointerId;
@@ -132,8 +168,11 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 
+canvas.addEventListener('pointermove', early);
+
 canvas.addEventListener('pointerup', (e) => {
   e.preventDefault();
+  if (early(e)) return;
   if (pressed && e.pointerId !== finger) return;
   const hit = targetAt(e);
   const was = pressed;
@@ -151,7 +190,7 @@ const release = (e) => {
     screen.render();
   }
 };
-canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('pointercancel', (e) => { if (!early(e)) release(e); });
 canvas.addEventListener('pointerleave', release);
 addEventListener('pageshow', () => { release(); screen.render(); });
 // The loop: it draws, and asks for frames, only while the hub is what is shown (not hidden, no game open) and motion is allowed.
