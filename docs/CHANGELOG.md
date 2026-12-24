@@ -7,6 +7,22 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
+## 2026-12-24: the strips line up with the picture, and the tap after a quick stroke (restructure run, row RLX-4)
+
+Models that ran: one cloud session and one fresh player (not named here: no model name in pushed files). sw.js rlx-v38 to rlx-v39.
+
+- **The strips above and under the picture** (row 29, known fault 9 of `tests/front/README.md`): the engine `stage` of `apcanario/toolkit` at 81103dd (before: ea899ad). In Pool a pocket went on there to the side of where it is: at 393 x 873, ratio 3, 197 wrong pixels above and 264 under the picture. Now 0, at 8 sizes. Before and after, 8 times larger: `docs/plans/rlx-4/strip-before-after.png` (two rows before, two after). Inside the picture no pixel changed. A phone of 1080 pixels never had the fault, for there the picture is as wide as the screen.
+- The copy now brings the licence of the toolkit, `engines/LICENSE`. It ships, in `FILES` of `sw.js`.
+- Test: `tests/check.py`, part `strips`, each page at 4 sizes. With the old engine it is red 4 times, all in Pool. One planted fault more (34), and one that named a line of the old engine names the new one.
+- **The record of the front, made again from this branch.** 11 of 48 runs differ, each on the screen of 1082 x 2402, the one with strips on all four sides. In 7 of them (hub, Bricks) only the sum of the calls to the canvas, for the engine gives other numbers; in the 4 of Pool also 36 pictures. Time, state, frames and vibrations are equal.
+- **The tap after a quick stroke: measured, none is lost, so no code changed.** Chromium takes a quick stroke for a throw, also with `touch-action: none`, and the next tap only stops it: after a stroke of 6 moves its `click` was missing 237 times of 240. An app that listens to `click` loses the tap (the toolkit has `noThrow()` for that). rlx listens to `pointerdown` and `pointerup`, and these come. By real touches on `main`: 173 of 173 taps and pulls did their work (hub 33, Bricks 42, Pool 63, from a game back to the hub 35), and in 48 of 48 openings the game was allowed to vibrate and the hub had its history entry.
+- Test: `tests/check.py`, part `strokes`: a card opens straight after a stroke, and after a stroke in a game and the way back; Bricks takes the next finger, Pool the next pull. Four planted faults, all found: a hub that listens to `click` (0 of 24 opened; with no stroke before the tap it opens), and a hub, Bricks and Pool that leave out what comes at once after a stroke.
+- **For the next worker:** a click listener in the hub or a game would lose taps. A line above the listener in `hub/main.js` says so. A part that needs `click` takes `noThrow()` of the toolkit with it.
+
+Ruling: no `preventDefault` on `touchmove` for a loss that nobody has (cost if wrong: one line in `initPage`, `shared/pixel.js`). Ruling: the licence ships, and no test is made looser for it (cost if wrong: one line in `sw.js`).
+
+Not verified: a phone, an emulator, the Android build; a real back gesture straight after a stroke (here `history.back()`); the live site.
+
 ## 2026-12-24: rlx on the newer engines, the emulator walk, the ready line (restructure run, row RLX-3)
 
 Models that ran: one cloud session and one fresh player (not named here: no model name in pushed files). sw.js rlx-v37 to rlx-v38.

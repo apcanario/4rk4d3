@@ -1,12 +1,12 @@
-rlx on the newer engines, the emulator walk, the faults of a fresh player (RLX-3): DONE
+rlx: the strips line up with the picture, and the tap after a quick stroke (RLX-4): DONE
 Ran in: C-cloud
-Did: engines `stage` and `haptics` of the toolkit at ea899ad, `shared/frames.js` gone; `tools/android-smoke.sh` and its judge repaired, with `tests/android-smoke.mjs`; the ready line (row 21); the hub rests behind a game (row 27); six faults that a fresh player found (row 28).
-Evidence: docs/CHANGELOG.md, 2026-12-24; `sh tests/all.sh`; `npm run front -- plant`: 33 of 33.
+Did: engine `stage` of the toolkit at 81103dd (row 29); the record of the front again, from this branch; the tap after a quick stroke measured: none is lost, no code changed, a test kept (row 30).
+Evidence: docs/CHANGELOG.md, 2026-12-24, RLX-4; `docs/plans/rlx-4/strip-before-after.png`; `sh tests/all.sh`; `npm run front -- plant`: 34 of 34.
 Not verified: a phone, an emulator, the Android build; the live site.
-Rulings: the first finger on a card wins; a pull before a new rack is ignored. No play value of Pool changed.
+Rulings: no `preventDefault` for a loss that nobody has; the licence of the toolkit ships with the engines. No play value changed. Bricks stays as it is, also the up to 27.7 s without a brick.
 For Pedro: (1) one minute on the phone: open Bricks, keep a finger down, go back with the back gesture, tap a card: it must open. (2) The emulator check, when wanted: Actions, android, Run workflow. (3) From before: the signing secrets, the phone checks (`python3 .agent/board.py next`).
-NEXT: row 29, one line in the toolkit's `pixelStage`, then take the engine again here. No other row is ready for an agent.
-Where: C-cloud, in apcanario/toolkit | Model: a small one is enough | Other place: none named in this repo
+NEXT: the phone checks of Pedro, rows 10 to 16 and 19. No row is ready for an agent.
+Where: Pedro's phone | Model: none | Other place: none named in this repo
 Paste:
-  In apcanario/toolkit, engines/stage/stage.js, pixelStage: draw the strips above and under the picture from x over w * k, then fill the corners, with a test. Why: apcanario/4rk4d3, backlog row 29.
+  python3 .agent/board.py next
 Notes:
