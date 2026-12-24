@@ -2313,6 +2313,33 @@ def run_touches(browser, base):
     check(not errors, f"[{tag}] no page errors {errors}")
 
 
+def run_strips(browser, base):
+    """What is left over round the picture goes on with the pixels beside it, square for square (known fault 9 of
+    tests/front/README.md): each row above and under it is its first or last row, each column beside it its first or last."""
+    for w, h, dpr in ((393, 873, 3), (390, 844, 3), (411, 914, 2.625), (412, 915, 2.625)):
+        ctx = new_context(browser, w, h, dpr)
+        for name, path in (("hub", ""), ("bricks", "games/bricks/index.html"), ("pool", "games/pool/index.html")):
+            page = ctx.new_page()
+            page.goto(base + path)
+            page.wait_for_function(GAME_READY.get(name, "document.getElementById('screen').dataset.hits"))
+            v = view_of(page)
+            got = page.evaluate("""(v) => {
+              const c = document.getElementById('screen'), W = c.width, H = c.height, d = new Uint32Array(c.getContext('2d').getImageData(0, 0, W, H).data.buffer);
+              const right = v.ox + 135 * v.scale, bottom = v.oy + v.H * v.scale, into = (n, from, to) => Math.min(to - 1, Math.max(from, n));
+              let left = 0, wrong = 0;
+              for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const px = into(x, v.ox, right), py = into(y, v.oy, bottom);
+                if (px === x && py === y) continue;
+                left++;
+                if (d[y * W + x] !== d[py * W + px]) wrong++;
+              }
+              return { above: v.oy, beside: v.ox, left, wrong };
+            }""", v)
+            check(got["above"] > 0 and got["beside"] > 0 and got["wrong"] == 0, f"[strips {w}x{h}@{dpr}] {name}: what is left over round the picture goes on with the pixels beside it {got}")
+            page.close()
+        ctx.close()
+
+
 def run_version_bump(browser):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="rlx-bump-"))
     site = tmp / "site"
@@ -2519,7 +2546,7 @@ def main():
                          ("pool", run_pool), ("hub-life", run_hub_life), ("hub-first-frame", run_hub_first_frame), ("contrast-hub", run_contrast_hub), ("contrast-pages", run_contrast_pages),
                          ("theme", run_theme), ("theme-play", run_theme_play), ("contrast-hub-dark", lambda b, u: run_contrast_hub(b, u, "dark")),
                          ("contrast-pages-dark", lambda b, u: run_contrast_pages(b, u, "dark")),
-                         ("activation", run_activation), ("touches", run_touches)):
+                         ("activation", run_activation), ("strips", run_strips), ("touches", run_touches)):
             if want(name):
                 fn(browser, base)
         if want("version-bump"):
