@@ -13,6 +13,7 @@ initPage();
 const clock = sessionClock(); // the one session clock: the hub holds it, the games it opens share it
 let pressed = null;
 let grid = null;
+let said = false;
 
 // The hub is alive: clouds drift, gulls and a boat cross the sky, the sea glitters, the cards ride the swell,
 // each card's picture moves. tm is the hub's own clock in seconds; reduced motion keeps it at 0, the still picture.
@@ -45,6 +46,8 @@ function draw(ctx, s) {
   }
   canvas.dataset.grid = JSON.stringify({ ...grid, windows, edge: edgeBand(s), safe: s.safe, stars: scene.stars, starCount: scene.starCount ?? null, clouds: scene.clouds, sunX: scene.sunX, sunRadius: scene.sunRadius, glints: scene.glints });
   publishHits(canvas, s, grid.cards);
+  if (!said) console.log('release: page ready'); // the release check waits for this line (scripts/release/smoke.sh): the hub is drawn
+  said = true;
 }
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('screen'));

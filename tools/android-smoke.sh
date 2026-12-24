@@ -1,12 +1,12 @@
 #!/bin/bash
-# rlx app smoke test on an emulator (PLAN §6f; run by .github/workflows/android.yml):
-# install the debug APK, open the hub, tap the Stack card, tap to drop a block
-# (a native vibration), back to the hub, back out of the app. BACK is key (the
+# rlx app smoke test on an emulator (docs/PLAY.md, section 5; run by .github/workflows/android.yml):
+# install the debug APK, open the hub, tap the Pool card, pull and let go (a shot, with
+# native vibrations), back to the hub, the Bricks card, back, back out of the app. BACK is key (the
 # back key, KEYCODE_BACK; the default) or gesture (row X36: gesture navigation
 # switched on and a swipe in from the left edge, the predictive back path of
 # Android 16 for an app targeting API 36). Screenshots,
 # logcat and the vibrator log go to the output folder; tools/android-smoke-check.py
-# judges them. Not part of the app.
+# judges them. tests/android-smoke.mjs runs both without an emulator. Not part of the app.
 set -u
 APK=${1:?apk}
 OUT=${2:?out}
@@ -39,8 +39,8 @@ sleep 15
 shot 1-hub
 echo "after start: $(resumed)" > "$OUT/activity.txt"
 
-# Card centres for a 1080 x 2400 screen at 420 dpi (411 x 914 CSS px, scale 7, offset 67):
-# Stack (logical 100, 285), Bricks (34, 201). Scaled if the screen differs.
+# Card centres for a 1080 x 2400 screen (hub/cards.js), good for scale 8 (1080 px wide) and
+# scale 7 (a WebView that is one pixel short). Scaled if the screen differs.
 read W H < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /' | tr -d '\r')
 sx() { echo $(( $1 * W / 1080 )); }
 sy() { echo $(( $1 * H / 2400 )); }
@@ -50,14 +50,12 @@ back() {
   if [ "$BACK" = gesture ]; then adb shell input swipe 2 $(( H / 2 )) $(( W * 2 / 5 )) $(( H / 2 )) 300
   else adb shell input keyevent KEYCODE_BACK; fi
 }
-adb shell input tap $(sx 767) $(sy 1995)
+adb shell input tap $(sx 780) $(sy 1990) # the Pool card
 sleep 4
-shot 2-stack
-adb shell input tap $(sx 540) $(sy 1200)
+shot 2-pool
+adb shell input swipe $(sx 540) $(sy 1300) $(sx 560) $(sy 1700) 400 # pull down past full power, a little to the right: the cue ball goes up into the rack
 sleep 1
-adb shell input tap $(sx 540) $(sy 1200)
-sleep 2
-shot 3-stack-dropped
+shot 3-pool-shot
 adb shell dumpsys vibrator_manager > "$OUT/vibrator.txt" 2>&1
 echo "in game: $(resumed)" >> "$OUT/activity.txt"
 
@@ -66,7 +64,7 @@ sleep 3
 shot 4-hub-after-back
 echo "after one back: $(resumed)" >> "$OUT/activity.txt"
 
-adb shell input tap $(sx 305) $(sy 1407)
+adb shell input tap $(sx 300) $(sy 1990) # the Bricks card
 sleep 4
 shot 5-bricks
 back

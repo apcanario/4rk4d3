@@ -54,6 +54,7 @@ Record everything: every session and every change to this repo gets a docs/CHANG
     node tests/contrast.mjs
     node tests/haptics-native.mjs
     node tests/types.test.mjs       # the loose type check of the toolkit (npm ci first)
+    node tests/android-smoke.mjs    # the emulator walk (tools/android-smoke.sh) on a stand-in phone, no emulator
     python3 tests/check.py          # headless Chromium (Playwright, requirements.txt); --only a,b runs named parts
     npm run front                   # the app on a held clock against the record of main (npm ci first); tests/front/README.md
 
