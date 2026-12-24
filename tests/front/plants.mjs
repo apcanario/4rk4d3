@@ -13,7 +13,7 @@ export const PLANTS = [
   // ---- the hub ----
   { name: 'the hub draws 25 frames in a second', files: life('fps: 20', 'fps: 25'), runs: ['hub: screens'] },
   { name: 'the hub lets a frame come 2 ms early', files: hub('now - lastFrame < 1000 / LIFE.fps', 'now - lastFrame < 1000 / LIFE.fps - 2'), runs: ['hub: screens'] },
-  { name: 'the hub goes on behind the game', files: hub('(game && game.shown) || now', 'now'), runs: ['hub: opens a game'] },
+  { name: 'the hub goes on behind the game', files: hub('(game && game.shown)) loop.drop()', 'false) loop.drop()'), runs: ['hub: opens a game'] },
   { name: 'a card opens when the finger lifts beside it', files: hub('if (hit && hit === was &&', 'if (was &&'), runs: ['hub: a card'] },
   { name: 'back leaves the game open', files: hub('if (game && game.shown) {\n    discard();', 'if (game && game.shown) {'), runs: ['hub: opens a game'], stuck: true },
   { name: 'reduced motion is not read', files: hub('if (still.matches || ', 'if ('), runs: ['hub: reduced motion'] },
