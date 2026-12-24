@@ -581,7 +581,7 @@ def static_checks():
     shipped = set()
     for p in ROOT.rglob("*"):
         rel = p.relative_to(ROOT)
-        if p.is_file() and rel.parts[0] not in SHIPPED_EXCLUDE and rel.name != "sw.js":
+        if p.is_file() and rel.parts[0] not in SHIPPED_EXCLUDE and rel.name != "sw.js" and rel.as_posix() != "engines/lock.json":
             shipped.add(rel.as_posix())
     folders = {f for f in listed if f == "" or f.endswith("/")}
     files = listed - folders
@@ -627,7 +627,7 @@ def static_checks():
           "shared/settings.js and shared/store.js are gone (row X1)")
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
     check(manifest["display"] == "fullscreen", f"manifest display is fullscreen ({manifest['display']})")
-    shipped_js = [p for p in list((ROOT / "shared").glob("*.js")) + list((ROOT / "games").rglob("*.js")) + list((ROOT / "hub").glob("*.js"))
+    shipped_js = [p for p in list((ROOT / "shared").glob("*.js")) + list((ROOT / "games").rglob("*.js")) + list((ROOT / "hub").glob("*.js")) + list((ROOT / "engines").glob("*.js"))
                   + [ROOT / "index.html"]]
     uses = {p.relative_to(ROOT).as_posix() for p in shipped_js
             if re.search(r"localStorage|sessionStorage|indexedDB|document\.cookie|settings\.js|store\.js|hapticsOn|setHaptics",

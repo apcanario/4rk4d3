@@ -19,6 +19,7 @@ const FILES = [
   './shared/haptics.js',
   './shared/native.js',
   './shared/session.js',
+  './engines/random.js',
   './hub/main.js',
   './hub/cards.js',
   './hub/life.js',

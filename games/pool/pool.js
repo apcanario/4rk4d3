@@ -50,6 +50,7 @@ export const CONFIG = Object.freeze({
 import { LOGICAL_WIDTH, COLORS, BRICK_ROWS, mix, highlight, line, tokens, onThemeChange } from '../../shared/tokens.js';
 import { createScreen, initPage, atSideEdge, reducedMotion } from '../../shared/pixel.js';
 import { tick } from '../../shared/haptics.js';
+import { rng } from '../../engines/random.js';
 import * as S from './sim.js';
 
 initPage();
@@ -79,14 +80,7 @@ function drawRefs() {
 
 // Decor: where the specks and starfish sit, as shares of the table; drawing only.
 const decor = (() => {
-  let s = (Math.random() * 2 ** 32) >>> 0;
-  const rnd = () => {
-    s = (s + 0x6D2B79F5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const rnd = rng(Math.random() * 2 ** 32).next;
   return {
     specks: Array.from({ length: CONFIG.specks }, () => [rnd(), rnd()]),
     starfish: Array.from({ length: CONFIG.starfish }, (_, i) => [rnd(), rnd(), i % 2 ? 7 : 6]),

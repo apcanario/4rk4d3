@@ -1,7 +1,7 @@
 // Planted faults: a change of the app that a person could see or feel. npm run front -- plant puts each one in the files that the
 // test serves, never on the disk, and looks if the record finds it.
 const file = (name) => (from, to) => ({ [name]: (t) => t.replace(from, to) });
-const pixel = file('shared/pixel.js'), bricks = file('games/bricks/bricks.js'), pool = file('games/pool/pool.js'), hub = file('hub/main.js'), css = file('shared/theme.css'), haptics = file('shared/haptics.js'), life = file('hub/life.js'), sw = file('sw.js');
+const pixel = file('shared/pixel.js'), bricks = file('games/bricks/bricks.js'), pool = file('games/pool/pool.js'), hub = file('hub/main.js'), css = file('shared/theme.css'), haptics = file('shared/haptics.js'), life = file('hub/life.js'), sw = file('sw.js'), engine = (name) => file(`engines/${name}.js`);
 export const PLANTS = [
   // ---- the pixel stage ----
   { name: 'the scale is one step smaller', files: pixel('Math.floor(devW / LOGICAL_WIDTH)', 'Math.floor(devW / LOGICAL_WIDTH) - 1'), runs: ['hub: big'] },
@@ -26,7 +26,7 @@ export const PLANTS = [
   { name: 'the paddle needs 1 percent more travel', files: pixel('thumbTravel: 0.28', 'thumbTravel: 0.2828'), runs: ['bricks: two fingers'] },
   { name: 'Pool forgets the time while it was behind', files: pool('    last = performance.now();\n    raf', '    raf'), runs: ['pool: behind'] },
   { name: 'Pool stops one frame early', files: pool('if (busy(now)) raf', 'if (busy(now) && world.sinceShot < 3) raf'), runs: ['pool: pulls'] },
-  { name: 'the sand of Pool lies in other places', files: pool('0x6D2B79F5', '0x6D2B79F7'), runs: ['pool: pulls'] },
+  { name: 'the sand of Pool lies in other places', files: engine('random')('0x6D2B79F5', '0x6D2B79F7'), runs: ['pool: pulls'] },
   // ---- vibration ----
   { name: 'a pot vibrates 23 ms and not 24', files: pool('hapticPotMs: 24', 'hapticPotMs: 23'), runs: ['pool: a played run, small'] },
   { name: 'two vibrations can be 30 ms apart', files: haptics('MIN_GAP_MS = 40', 'MIN_GAP_MS = 30'), runs: ['bricks: a played run', 'pool: a played run'] },

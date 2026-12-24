@@ -11,5 +11,7 @@ node tests/pool-sim.mjs
 node tests/contrast.mjs
 node tests/haptics-native.mjs
 node tests/types.test.mjs
+node tests/taken.mjs engines
+node tests/engines.test.mjs
 python3 tests/check.py
 node tests/front/front.mjs
