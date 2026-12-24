@@ -7,6 +7,19 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
+## 2026-12-24: rlx on the newer engines, the emulator walk, the ready line (restructure run, row RLX-3)
+
+Models that ran: one cloud session and one fresh player (not named here: no model name in pushed files). sw.js rlx-v37 to rlx-v38.
+
+- **Engines** of `apcanario/toolkit` at ea899ad, with its `docs/plans/en4/rlx.patch`. `stage` draws the small picture in whole pixels of the screen, so most of `createScreen` goes; it also says if a frame is on its way and takes one back, so `shared/frames.js` goes. `haptics-native.js` sends a vibration to the Android plugin and holds the 40 ms. An old WebView (version 80) can read the engines again.
+- Proof, on the record of `main` as it was: 48 runs, 43,894 frames, 286 pictures, 1,701 vibrations, all equal. 33 of 33 planted faults found.
+- **The emulator walk** (`tools/android-smoke.sh`, row 26) tapped the Stack card, which version 2 took out. It now opens Pool, shoots, goes back, opens Bricks. Its judge had a second old idea: a hub that stands still. The living hub differs from itself by up to 9.0 (273 pairs of pictures, over 5 minutes of its clock), and the limit was 4, so a right walk was judged wrong. It now knows the hub by the frames of its cards, and Pool by its sand.
+- **`tests/android-smoke.mjs`**, new, a part of `tests/all.sh`: the real script and the real judge on a stand-in phone (a small `adb` over Chromium). Two right walks pass (the key, the gesture; scale 7 and 8), three faults are found.
+- **The ready line** (row 21): `hub/main.js` says `release: page ready` once, when the hub is first drawn.
+- **The hub rests** (row 27, known fault 1 of `tests/front/README.md`): behind an open game and with reduced motion it asked for 60 frames in a second and drew none. Now it asks for none. The record of the front is made again from this branch: two lines differ, "frames asked for in one second" from 60 to 0, in the runs `hub: opens a game, back, the other, back` and `hub: reduced motion, off and on`. No picture and no vibration differs.
+
+Not verified: a phone, an emulator, the Android build (no Android SDK here, and the network refuses its host).
+
 ## 2026-12-24: the gate paths for `engines/`, and the approved case folder (restructure run, row RLX-2)
 
 Models that ran: one cloud session, no agents (not named here: no model name in pushed files). No shipped file changed; sw.js stays at rlx-v37.

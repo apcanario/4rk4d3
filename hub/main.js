@@ -79,6 +79,7 @@ function show() {
   game.shown = true;
   game.el.classList.add('shown');
   document.body.dataset.game = game.id;
+  wake();
   history.pushState({ rlx: game.id }, '');
 }
 
@@ -92,6 +93,7 @@ function discard() {
 addEventListener('popstate', () => {
   if (game && game.shown) {
     discard();
+    wake();
     screen.render();
   }
 });
@@ -136,16 +138,21 @@ const release = () => {
 canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', release);
 addEventListener('pageshow', () => { release(); screen.render(); });
-// The loop: it draws only while the hub is what is shown (not hidden, no game open) and motion is allowed.
+// The loop: it draws, and asks for frames, only while the hub is what is shown (not hidden, no game open) and motion is allowed.
 const born = performance.now();
 let lastFrame = 0;
 // The engine's own `fps` would let a frame come 2 ms early, so the hub would draw more of them: the rule stays here.
 function tick(now) {
-  if (still.matches || document.hidden || (game && game.shown) || now - lastFrame < 1000 / LIFE.fps) return;
+  if (document.hidden || now - lastFrame < 1000 / LIFE.fps) return;
   lastFrame = now;
   tm = Math.max(0, now - born) / 1000; // a first frame's time can be earlier than born
   screen.render();
 }
-stage(canvas, { draw: (_, now) => tick(now) }).start();
-still.addEventListener('change', () => { tm = 0; screen.render(); });
+const loop = stage(canvas, { draw: (_, now) => tick(now) });
+function wake() {
+  if (still.matches || (game && game.shown)) loop.drop();
+  else loop.start();
+}
+wake();
+still.addEventListener('change', () => { tm = 0; wake(); screen.render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) screen.render(); });
