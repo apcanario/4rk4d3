@@ -22,3 +22,4 @@ Dated lines from build chats: who said what, what was cut, what went wrong and w
 - 2026-12-24: the proof was made before the change: 48 runs on a held clock, 43,894 frames, 286 pictures, 1,701 vibrations, equal before and after (begun in 9ee7862, `tests/front/`).
 - 2026-12-24: faults were planted in the app to test the proof. In the first try 4 of 26 were not found; a fresh reader then found more holes. Now 33 of 33 are found (`tests/front/plants.mjs`).
 - 2026-12-24: one shared module was taken in part only: its size is one pixel short on a phone of 1080 pixels, so the whole pixels stay in the app (`docs/plans/rlx-1/map.md`).
+- 2026-12-24: the texts that Pedro approved are in `case.toml` and `case.md`, with the ledger and `facts-allow.txt` (row RLX-2). What went wrong in the row before: the Android build did not know the new folder `engines/`, so a change there alone would have built no APK. Found by the session that made the folder, repaired here.

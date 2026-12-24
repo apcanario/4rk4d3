@@ -1,3 +1,4 @@
+# Texts of row PF9b of apcanario/portfolio, 24 Dec 2026: Pedro approved `why`, `[role].me`, `[outcome].learned` and the lines named there word for word.
 # Row T3c of apcanario/portfolio (11 Dec 2026): the new shape of portfolio/docs/CONTRACT.md, to portfolio/docs/TONE.md.
 # `why` is the passage of portfolio/docs/NARRATIVE.md and `[outcome].use` is Pedro's own line (11 Dec 2026): no chat rewords either.
 # The folder as it stood before is docs/archive/2026-12-11-portfolio-before-t3c/.
@@ -10,21 +11,21 @@ why = "My phone had nothing on it that wasn't a feed. Over 15 years of designing
 summary = "Two endless one-thumb games with no points, no lives and nothing to chase."
 status = "building"
 started = 2026-11-25
-updated = 2026-12-11
+updated = 2026-12-24
 
 [links]
 live = "https://apcanario.github.io/4rk4d3/"
 
 [role]
-me = "The brief, the look and every cut. And the only test that counts: whether my thumb and my head relax."
+me = "I picked the look, played each version and told AI how it felt in my hand. I was also the one cutting, because most of the games it built didn't need to be there."
 ai = "Claude in three roles: one model to design and research with me, one to run each build chat, fresh agents to write and review the code."
 stack = "Plain HTML, CSS and JavaScript on a pixel canvas. No build step, no dependencies. GitHub Pages, and a Capacitor shell for Android."
 
 [outcome]
 result = "Two small endless games on my phone, Bricks and a beach pool table. One thumb, no points, no lives, no sound, nothing saved. Nothing on the screen but the game."
 use = "I pick it up when I'm feeling overwhelmed and just want to fidget for a bit and get away from the real world. If something comes up and I lift my finger, the game pauses and I can go back to it. There are no points and no lives, so there's no pressure. Two minutes, drop it, and move on to something else."
-learned = "A calm game is defined by what it leaves out. AI adds by default, so the product work was subtracting. And building fast made it easy to build too much."
-next = "Settle Pool's feel by thumb: the pull, the break, the roll, the pockets. Then the Play Store."
+learned = "With AI I had five games within two days of having the idea, and by then I was overthinking it. So I went back to just one, Bricks, and added Pool."
+next = "I still have to judge Pool on my phone: the pull, the break, how long the balls roll and the pocket size."
 
 [[stats]]
 value = "13 min"
@@ -38,8 +39,8 @@ source = "idea 25 Nov 18:27 (design chat); install 26 Nov 11:21 (docs/CHANGELOG.
 
 [[stats]]
 value = "5 → 2"
-label = "games built, then games kept"
-source = "docs/V2.md and README.md, 27 Nov 2026"
+label = "five games, then one kept and one new"
+source = "docs/V2.md, 27 Nov 2026: four archived, Bricks kept, Pool added"
 
 [[stats]]
 value = "0"
@@ -49,7 +50,7 @@ source = "README.md, hard rules"
 [[decisions]]
 title = "Nothing on screen but the game."
 key = true
-text = "No points, buttons, saved games, settings or text. Going home is the back gesture. A rule stated as an absence is easy to check and hard to erode. Each addition has to argue against it."
+text = "My phone had nothing on it that wasn't a feed, and I didn't want to build one more thing to chase. So there are no points, no buttons and no settings, and to go home I just use Android's back gesture."
 
 [[decisions]]
 title = "Android only."
@@ -59,24 +60,24 @@ text = "One platform, mine. That sentence removed every iPhone workaround, inclu
 [[decisions]]
 title = "I asked what the research says."
 key = true
-text = "I wanted more than a game that felt calming, so I had the rules checked against the research on winding down. A fixed ball speed went within the hour, for a hidden pace that follows my play. The studies are small, so no health claim."
+text = "I wanted more than a game that felt calming, so I had the rules checked against the research on winding down. A fixed ball speed went within the hour, for a hidden pace that follows my play. Studies didn't test this, so I claim nothing."
 
 [[decisions]]
 title = "One value for thumb travel."
 key = false
-text = "Every drag game took its sensitivity from one shared fraction of the screen width. My feel reports moved it from 65 percent to 28, one sentence and one number at a time."
+text = "Every drag game took its sensitivity from one shared fraction of the screen width. My feel reports moved it from 50 percent to 28, one sentence and one number at a time."
 
 [[changes]]
-title = "The AI adds. I subtracted."
-text = "Left alone, each spec grew: a score, a run counter, a back button, a restart button, a haptics switch, saved games. All reasonable, none of it what I'd asked for. I removed the lot in two messages, and the rules of the game came out of it."
+title = "The score came out."
+text = "My first build had a score, saved games and a haptics switch. All three came out that same night."
 
 [[changes]]
 title = "A dark first screen."
-text = "The first picture came back dark, out of habit. I wanted a summer day. Three minutes later the second one had a sunset, and the sea had become the place where my thumb rests."
+text = "Thirteen minutes in, I had a first picture. It came back dark, out of habit, and I wanted a summer day. Three minutes later the second one had a sunset, and the sea had become the place where my thumb rests."
 
 [[changes]]
 title = "Five games became two."
-text = "Four more games were specified and built within two days of the idea. On the third day: \"I'm overthinking it.\" Catch, Putt, Stack and Glide went to an archive, Putt's pull-back shot became Pool's, and two games stayed."
+text = "Four more games were specified and built within two days of the idea. On the third day: \"I'm overthinking it.\" Catch, Putt, Stack and Glide went to an archive, Bricks stayed, and Putt's pull-back shot became Pool's, the new one."
 
 [[checks]]
 name = "Simulations without a screen"
@@ -92,18 +93,18 @@ what = "A paused frame is compared with the bare scene, so nothing can be drawn 
 
 [shows]
 strategy = "Defined the product by what it refuses to have, and checked the design against research before building on it."
-product = "Removed every feature the AI volunteered, then removed three of my own five games."
+product = "I cut the score, saved games and settings, archived four of my five games and added Pool."
 design = "Two pictures to the look, a hub with no words, pastel with enforced contrast, and controls sized to a resting thumb."
 ai = "Fixed a process fault from the last project, then stopped a runaway loop and set its limits."
-planning = "Four games specified in one evening while builds ran, and store requirements researched before the app was wrapped."
+planning = "I had four more games specified within two days, and the store's rules researched before the app was wrapped."
 delivery = "31 commits in the first 20 hours, ending with an installed Android app, a release pipeline and a store listing."
 
 [method]
 started_as = "A feeling I described"
 first_working = "13 minutes to a first screen"
-biggest_cut = "Scores, buttons, settings, saved games, then three of five games"
+biggest_cut = "Scores, buttons, settings, saved games, then four of five games"
 memory = "Spec, backlog, changelog"
-review = "A fresh reviewer on every task of v1"
+review = "A fresh reviewer in the first version"
 judge = "Simulation checks, a browser suite, measured contrast"
 my_test = "By thumb"
 

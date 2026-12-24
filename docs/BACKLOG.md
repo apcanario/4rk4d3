@@ -180,6 +180,10 @@ Section: Proposed
 
 ## Done
 
+### 25-rlx-2-gate-paths-and-case-folder · The gate paths for engines/, and the approved case folder (restructure row RLX-2) (S)
+
+Done 2026-12-24. The entry is in `docs/CHANGELOG.md`.
+
 ### 24-rlx-1-shared-engines · rlx on the shared engines of the toolkit (restructure row RLX-1) (M)
 
 Done 2026-12-24. The entry is in `docs/CHANGELOG.md`, the proof in `tests/front/`, the map of rlx's own parts in `docs/plans/rlx-1/map.md`.

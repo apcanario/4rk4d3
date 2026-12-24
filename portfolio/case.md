@@ -3,7 +3,7 @@
 ![Hub](shots/hub.png "Hub | Two cards in thumb reach, each a window onto its game. No text.")
 ![First mockup, dark](shots/m-first.jpg "First picture | Thirteen minutes in. Right idea, wrong mood.")
 ![Second mockup, sunset](shots/m-approved.jpg "Second picture | Three minutes later. The sea became the thumb zone.")
-![The first version's hub](shots/v1-hub.png "Before the cut | Five games, before I kept two.")
+![The first version's hub](shots/v1-hub.png "Before the cut | The first card hub, with four games. A fifth came that day.")
 
 The most capable model designed and researched with me, and it never touched the code: each plan left that chat as a file I carried across between builds. A cheaper model ran each build, with one fresh agent to write a game and a second, which hadn't seen the writing, to review it.
 

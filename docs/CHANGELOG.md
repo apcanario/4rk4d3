@@ -7,6 +7,21 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
+## 2026-12-24: the gate paths for `engines/`, and the approved case folder (restructure run, row RLX-2)
+
+Models that ran: one cloud session, no agents (not named here: no model name in pushed files). No shipped file changed; sw.js stays at rlx-v37.
+
+- `.agent/gate.toml`, `force`: `engines/**` and `tsconfig.check.json`. Before, the gate ran the checks for them only because it did not know them ("not listed"), with a note. Now they are listed.
+- `.github/workflows/android.yml`, `on.push.paths`: `engines/**`. Before, a merge that changed only `engines/` built no APK.
+- `portfolio/case.toml` and `portfolio/case.md`: the texts that Pedro approved, byte for byte from `docs/plans/pf9b/rlx/` of `apcanario/portfolio` (8f9a22a). `portfolio/facts-allow.txt`, new: the lines of `facts-allow-new.txt` there.
+- `portfolio/ledger.jsonl`, new: the file of the branch `restructure/PF2`, unchanged. Nothing else of that branch. It was built on 22 December, so it does not hold the entries since then.
+- Proof: `tools/check.py` of `apcanario/portfolio` on a copy of the folder: 0 errors, 0 warnings. With one number changed on purpose (31 to 37 commits) it fails, so it does read the ledger.
+- No line of the case names an app store; two lines of `[shows]` say "the store's rules" and "a store listing", and stay as approved. RLX-1 made no number of the case untrue.
+
+Order: merge this only after the new `/method/` page of the portfolio site is live. The page that is live now quotes a sentence that this folder takes out, and the site's build stops when a quote is gone.
+
+Not verified: the Android build started by a change in `engines/` (the paths were compared by a script); the case pages on the live site.
+
 ## 2026-12-24: rlx on three engines of the toolkit (restructure run, row RLX-1)
 
 Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). The app looks, moves and feels as before.
