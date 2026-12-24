@@ -165,8 +165,13 @@ export function forceTheme(set) {
 }
 
 // Views of the active set, read when used.
+/**
+ * @template T
+ * @param {(s: typeof LIGHT) => T} pick
+ * @returns {Readonly<T>}
+ */
 function liveObject(pick) {
-  const out = {};
+  const out = /** @type {any} */ ({});
   for (const k of Object.keys(pick(LIGHT))) Object.defineProperty(out, k, { enumerable: true, get: () => pick(tokens())[k] });
   return Object.freeze(out);
 }

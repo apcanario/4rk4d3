@@ -67,7 +67,7 @@ export function createScreen(canvas, draw) {
   function measureSafe() {
     // A game in the hub's frame reads the hub's insets: the frame fills the
     // screen, and the insets are only reported to the top page.
-    let p = probe;
+    let p = /** @type {Element} */ (probe);
     try {
       const hub = window.top !== window && window.top.document.querySelector('.safe-probe');
       if (hub) p = hub;
@@ -459,7 +459,7 @@ export function initPage() {
   addEventListener('contextmenu', stop);
   addEventListener('selectstart', stop);
   addEventListener('dblclick', stop);
-  addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.scale > 1) e.preventDefault(); }, { passive: false });
+  addEventListener('touchmove', (e) => { if (e.touches.length > 1 || /** @type {any} */ (e).scale > 1) e.preventDefault(); }, { passive: false });
   addEventListener('touchstart', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
   addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 

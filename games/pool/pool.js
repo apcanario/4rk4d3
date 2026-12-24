@@ -49,12 +49,14 @@ export const CONFIG = Object.freeze({
 
 import { LOGICAL_WIDTH, COLORS, BRICK_ROWS, mix, highlight, line, tokens, onThemeChange } from '../../shared/tokens.js';
 import { createScreen, initPage, atSideEdge, reducedMotion } from '../../shared/pixel.js';
+import { createFrames } from '../../shared/frames.js';
 import { tick } from '../../shared/haptics.js';
+import { rng } from '../../engines/random.js';
 import * as S from './sim.js';
 
 initPage();
 
-const canvas = document.getElementById('screen');
+const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('screen'));
 // The object balls are drawn at random per rack from brick rows 0, 2, 4, 5, 7 and blue (the palest, 6 and 8, read as the cue ball) (null).
 const refPool = Object.freeze([0, 2, 4, 5, 7, null]);
 const fillOf = (ref) => (ref === null ? COLORS.blue : BRICK_ROWS[ref]);
@@ -66,7 +68,6 @@ let refs = []; // colour references of the object balls, by id
 let aim = null; // { id, x0, y0, x, y } in logical px
 let pots = []; // balls shrinking into a pocket: { x, y, px, py, t0, ref }
 let rises = new Map(); // ball id -> t0 of its rise
-let raf = 0;
 let last = 0;
 let acc = 0;
 
@@ -79,14 +80,7 @@ function drawRefs() {
 
 // Decor: where the specks and starfish sit, as shares of the table; drawing only.
 const decor = (() => {
-  let s = (Math.random() * 2 ** 32) >>> 0;
-  const rnd = () => {
-    s = (s + 0x6D2B79F5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  const rnd = rng(Math.random() * 2 ** 32).next;
   return {
     specks: Array.from({ length: CONFIG.specks }, () => [rnd(), rnd()]),
     starfish: Array.from({ length: CONFIG.starfish }, (_, i) => [rnd(), rnd(), i % 2 ? 7 : 6]),
@@ -113,7 +107,7 @@ function dot(ctx, x, y, color) {
   ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
 }
 
-function drawBall(ctx, b, fill, rim, set, r = CONFIG.ballR) {
+function drawBall(ctx, b, fill, rim, set, r = /** @type {number} */ (CONFIG.ballR)) {
   const x = Math.round(b.x);
   const y = Math.round(b.y);
   if (r < 1) return;
@@ -209,7 +203,7 @@ function draw(ctx, s) {
     const isCue = b.id === 0;
     const fill = isCue ? set.COLORS.foam : fillOf(refs[b.id]);
     const rim = isCue ? set.COLORS.keel : line(fill, set);
-    let r = CONFIG.ballR;
+    let r = /** @type {number} */ (CONFIG.ballR);
     const t0 = rises.get(b.id);
     if (t0 !== undefined) {
       const u = (now - t0) / CONFIG.potMs;
@@ -256,8 +250,7 @@ function buzz(ms) {
 }
 
 function frame(now) {
-  raf = 0;
-  if (document.hidden || !world) return;
+  if (document.hidden || !world) return false;
   acc += Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
   let ms = 0;
@@ -279,19 +272,17 @@ function frame(now) {
   buzz(ms);
   pots = pots.filter((p) => now - p.t0 < CONFIG.potMs);
   screen.render();
-  if (busy(now)) raf = requestAnimationFrame(frame);
+  return busy(now);
 }
 
 function redraw() {
-  if (!raf && !document.hidden) {
-    last = performance.now();
-    raf = requestAnimationFrame(frame);
-  }
+  if (!document.hidden && frames.ask()) last = performance.now();
 }
 
 /* ---------- input: pull back anywhere, release to shoot ---------- */
 
 const screen = createScreen(canvas, draw);
+const frames = createFrames(canvas, frame);
 
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -343,8 +334,7 @@ onThemeChange(() => { screen.render(); }); // only the colours change: the next 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     aim = null;
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
+    frames.drop();
   } else {
     redraw();
   }
@@ -363,7 +353,7 @@ Object.defineProperty(window, '__pool', {
       cueAt: world ? world.cueAt : -1,
       rackAt: world ? world.rackAt : -1,
       aiming: !!aim,
-      raf: !!raf,
+      raf: frames.asked,
       pots: pots.length,
     }),
     /** Client px of a logical point. */

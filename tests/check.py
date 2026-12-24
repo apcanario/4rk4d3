@@ -48,6 +48,7 @@ SHIPPED_EXCLUDE = {"docs", "tools", "tests", ".git", "README.md", ".gitignore", 
                    "package.json", "media.toml", "media.lock",  # the shared media kit's scripts, config and hashes; not shipped
                    # The shared pipeline (apcanario/toolkit): guard and release scripts, board, the gate's Python
                    # packages, template files, the gate's local ledger, the Play listing and notes of a release; not shipped.
+                   "node_modules", "package-lock.json", "tsconfig.check.json",  # packages of the checks (npm run front), for a developer and CI only; not shipped
                    "scripts", "backlog", "marketing", "requirements.txt", ".copier-answers.yml", ".gate", "fastlane", ".gitleaksignore", ".gitleaks.toml"}
 FAILS = []
 
@@ -580,7 +581,7 @@ def static_checks():
     shipped = set()
     for p in ROOT.rglob("*"):
         rel = p.relative_to(ROOT)
-        if p.is_file() and rel.parts[0] not in SHIPPED_EXCLUDE and rel.name != "sw.js":
+        if p.is_file() and rel.parts[0] not in SHIPPED_EXCLUDE and rel.name != "sw.js" and rel.as_posix() != "engines/lock.json":
             shipped.add(rel.as_posix())
     folders = {f for f in listed if f == "" or f.endswith("/")}
     files = listed - folders
@@ -626,7 +627,7 @@ def static_checks():
           "shared/settings.js and shared/store.js are gone (row X1)")
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
     check(manifest["display"] == "fullscreen", f"manifest display is fullscreen ({manifest['display']})")
-    shipped_js = [p for p in list((ROOT / "shared").glob("*.js")) + list((ROOT / "games").rglob("*.js")) + list((ROOT / "hub").glob("*.js"))
+    shipped_js = [p for p in list((ROOT / "shared").glob("*.js")) + list((ROOT / "games").rglob("*.js")) + list((ROOT / "hub").glob("*.js")) + list((ROOT / "engines").glob("*.js"))
                   + [ROOT / "index.html"]]
     uses = {p.relative_to(ROOT).as_posix() for p in shipped_js
             if re.search(r"localStorage|sessionStorage|indexedDB|document\.cookie|settings\.js|store\.js|hapticsOn|setHaptics",
@@ -634,7 +635,7 @@ def static_checks():
     check(uses == {"shared/pixel.js"}, f"only pixel.js touches storage (to clear old rlx.* keys); nothing else reads a setting {sorted(uses)}")
     texty = {p.relative_to(ROOT).as_posix() for p in shipped_js if re.search(r"font\.js|drawFitted|drawText|fillText", re.sub(r"//.*", "", p.read_text()))}
     check(not texty, f"no page draws text or imports a font, the hub included (rows H2, X35) {sorted(texty)}")
-    hub = (ROOT / "index.html").read_text() + (ROOT / "hub" / "cards.js").read_text()
+    hub = "".join((ROOT / f).read_text() for f in ("index.html", "hub/main.js", "hub/cards.js"))
     check(not re.search(r"SOON|HAPTICS|haptics|TOGGLE|TAG_", hub), "the hub has no SOON tile code and no haptics switch (row X1)")
 
     # Row D1: every colour is a token. No colour literal (hex, rgb(), hsl() or a CSS colour name) is drawn

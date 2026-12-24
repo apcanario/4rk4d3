@@ -5,7 +5,7 @@
 // file under the new name, takes over at once and deletes the old caches.
 // The next launch runs the new files. Add any new shipped file to FILES.
 
-const VERSION = 'rlx-v36';
+const VERSION = 'rlx-v37';
 
 const FILES = [
   './',
@@ -16,9 +16,14 @@ const FILES = [
   './shared/tokens.css',
   './shared/theme.css',
   './shared/pixel.js',
+  './shared/frames.js',
   './shared/haptics.js',
   './shared/native.js',
   './shared/session.js',
+  './engines/haptics.js',
+  './engines/random.js',
+  './engines/stage.js',
+  './hub/main.js',
   './hub/cards.js',
   './hub/life.js',
   './games/bricks/',

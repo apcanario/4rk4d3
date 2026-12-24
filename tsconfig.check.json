@@ -1,0 +1,16 @@
+// The loose type check of the app (apcanario/toolkit, gate/README.md). tests/types.test.mjs runs it in tests/all.sh.
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": false,
+    "noEmit": true,
+    "target": "es2024",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": []
+  },
+  // the copies in engines/ are named too: a script in an HTML file that imports them is not seen. sw.js needs the types of a worker; tests and tools need those of Node. They stay out
+  "include": ["shared/**/*.js", "hub/**/*.js", "games/**/*.js", "engines/**/*.js"]
+}

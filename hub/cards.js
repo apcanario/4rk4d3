@@ -278,6 +278,7 @@ function poolPocket(what, cx, cy, r) {
 function poolParts(win, _pal, _t, tm = 0) {
   const { x, y, w, h } = win;
   const band = 3;
+  /** @type {object[]} */
   const parts = [
     { bg: true, what: 'cushion top', colour: COLORS.sandWall, x, y, w, h: band },
     { bg: true, what: 'cushion bottom', colour: COLORS.sandWall, x, y: y + h - band, w, h: band },

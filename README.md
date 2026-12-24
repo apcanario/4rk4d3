@@ -15,9 +15,10 @@ v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is
 
 ## Layout
 
-- `index.html`, `hub/cards.js`, `hub/life.js`: the hub: two framed cards side by side (Bricks, Pool), low on the screen, under the sunset sky, alive (drifting clouds, gulls, a boat, a swell under the cards, a bouncing ball, a crab; still under reduced motion). A tap opens the game full screen in a frame over the hub; the back gesture returns.
+- `index.html`, `hub/main.js`, `hub/cards.js`, `hub/life.js`: the hub: two framed cards side by side (Bricks, Pool), low on the screen, under the sunset sky, alive (drifting clouds, gulls, a boat, a swell under the cards, a bouncing ball, a crab; still under reduced motion). A tap opens the game full screen in a frame over the hub; the back gesture returns.
 - `design/tokens.json`: the colour values, light and dark. After a change run `npm run tokens` (Node alone) and commit the two built files.
-- `shared/`: `tokens.css` and `tokens.values.js` (built, never edited), `tokens.js` and `theme.css` (colour sets and page style), `pixel.js` (canvas, integer scaling, scene, input values), `haptics.js` (the shared `tick()`, 40 ms gate), `native.js` (Android plugin bridge), `session.js` (the in-memory session clock; Bricks reads it, Pool does not).
+- `shared/`: `tokens.css` and `tokens.values.js` (built, never edited), `tokens.js` and `theme.css` (colour sets and page style), `pixel.js` (canvas, integer scaling, scene, input values), `frames.js` (one frame at a time, on the engine `stage`), `haptics.js` (the shared `tick()`, 40 ms gate), `native.js` (Android plugin bridge), `session.js` (the in-memory session clock; Bricks reads it, Pool does not).
+- `engines/`: small modules of `apcanario/toolkit`, a copy with a lock (`engines/lock.json`), never edited here; a newer copy comes with `python3 <toolkit>/ui/take.py --into engines`.
 - `games/bricks/`: Bricks (`bricks.js` drawing and thumb, `physics.js` simulation).
 - `games/pool/`: Pool (`pool.js` drawing, thumb, haptics, `CONFIG`; `sim.js` simulation, no DOM).
 - `manifest.webmanifest`, `sw.js` (cache-first service worker; `FILES` lists every shipped file), `icons/`.
@@ -52,6 +53,8 @@ Record everything: every session and every change to this repo gets a docs/CHANG
     node tests/pool-sim.mjs
     node tests/contrast.mjs
     node tests/haptics-native.mjs
+    node tests/types.test.mjs       # the loose type check of the toolkit (npm ci first)
     python3 tests/check.py          # headless Chromium (Playwright, requirements.txt); --only a,b runs named parts
+    npm run front                   # the app on a held clock against the record of main (npm ci first); tests/front/README.md
 
 Screenshots go to `tests/out/` (ignored by git).
