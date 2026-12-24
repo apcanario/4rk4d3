@@ -30,7 +30,7 @@ export const PLANTS = [
   // ---- vibration ----
   { name: 'a pot vibrates 23 ms and not 24', files: pool('hapticPotMs: 24', 'hapticPotMs: 23'), runs: ['pool: a played run, small'] },
   { name: 'two vibrations can be 30 ms apart', files: haptics('MIN_GAP_MS = 40', 'MIN_GAP_MS = 30'), runs: ['bricks: a played run', 'pool: a played run'] },
-  { name: 'in the Android app the browser vibrates', files: haptics('if (plugin) {', 'if (0) {'), runs: ['vibration: app'] },
+  { name: 'in the Android app the browser vibrates', files: haptics('if (!plugin) return buzz', 'return buzz'), runs: ['vibration: app'] },
   // ---- no network ----
   { name: 'a folder without its slash is not found', files: sw('return Response.redirect(folder.href, 301)', 'return Response.error()'), runs: ['offline'] },
   { name: 'one file is not in the cache', files: sw("  './games/pool/sim.js',\n", ''), runs: ['offline'] },
