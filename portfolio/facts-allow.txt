@@ -1,0 +1,24 @@
+# New lines for portfolio/facts-allow.txt, row PF9b, 24 Dec 2026. Needed when the folder has its ledger; with no ledger the check does not read them.
+# Words that the check reads as names: the tools, and first words of sentences and roles.
+AI
+AI I
+Plain HTML
+JavaScript
+Simulations
+Scores
+Studies
+Me
+# [[decisions]] 2: "No iOS or Safari work" is in docs/PLAN.md on branch archive/v1.
+iPhone
+# [outcome].use, Pedro's own words.
+Two minutes
+# git log: first commit 25 November 18:50, the fifth game 26 November 23:13. In his approved text too.
+two days
+# git log: 31 commits from 25 November 18:50 to 26 November 14:17.
+20 hours
+# Times of the design chat, on the page before this row; [[stats]] names the source. Not in the repo.
+13 min
+13 minutes
+Thirteen minutes
+17 h
+Seventeen hours
