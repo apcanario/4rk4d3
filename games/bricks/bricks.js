@@ -28,7 +28,7 @@ import { COLORS, BRICK_ROWS, SEA_BANDS, highlight, edge, onThemeChange } from '.
 import {
   createScreen, drawScene, initPage, pixelBody, SEA_HEIGHT, reducedMotion, atSideEdge, thumbSensitivity,
 } from '../../shared/pixel.js';
-import { createFrames } from '../../shared/frames.js';
+import { stage } from '../../engines/stage.js';
 import { tick } from '../../shared/haptics.js';
 import {
   sessionClock, watchReset, addPlay, phaseOf, sceneStep, slowdownOf,
@@ -90,25 +90,25 @@ retheme();
 
 function layout(s) {
   // No HUD: the field takes the whole screen down from the top.
-  const horizon = s.H - SEA_HEIGHT;
-  const geo = P.geometry(s.W, TOP + s.safe.top, horizon);
+  const horizon = s.h - SEA_HEIGHT;
+  const geo = P.geometry(s.w, TOP + s.safe.top, horizon);
   // Thumb travel (PLAN §6a, §6e): a drag across INPUT.thumbTravel of the screen
   // width carries the paddle from one end of the field to the other. The finger
   // is measured in logical px, so the screen width is too.
-  sensitivity = thumbSensitivity(geo.W - P.PADDLE_W, canvas.width / s.scale);
+  sensitivity = thumbSensitivity(geo.W - P.PADDLE_W, canvas.width / s.k);
   return { geo };
 }
 
 function paintBackground(s, phase) {
   const c = document.createElement('canvas');
-  c.width = s.W;
-  c.height = s.H;
+  c.width = s.w;
+  c.height = s.h;
   const g = c.getContext('2d', { alpha: false });
   // Clouds in the open sky between the deepest possible row and the paddle.
   const open0 = rects.geo.top + P.MAX_ROWS * P.ROW_H + 4;
   const open1 = Math.max(open0, rects.geo.paddleY - 12);
   const at = (f) => Math.round(open0 + (open1 - open0) * f);
-  drawScene(g, s.W, s.H, {
+  drawScene(g, s.w, s.h, {
     clouds: [[92, at(0.1)], [10, at(0.45)], [44, at(0.85)]], phase, stars: [open0, open1],
   });
   return c;
@@ -148,7 +148,7 @@ function drawBricks(ctx) {
 }
 
 function draw(ctx, s) {
-  const key = `${s.W}x${s.H}@${s.scale}:${s.safe.top},${s.safe.right},${s.safe.bottom},${s.safe.left}`;
+  const key = `${s.w}x${s.h}@${s.k}:${s.safe.top},${s.safe.right},${s.safe.bottom},${s.safe.left}`;
   const phase = phaseOf(clock.active);
   if (key !== layoutKey || !rects) {
     rects = layout(s);
@@ -277,7 +277,7 @@ function frame(now) {
 
 /** Paint once on the next frame (used while paused: redraw only on change). */
 function redraw() {
-  if (!document.hidden) frames.ask();
+  if (!document.hidden) frames.poke();
 }
 
 function pause() {
@@ -291,12 +291,12 @@ function pause() {
 /* ---------- input: relative horizontal drag anywhere but the side edges ---------- */
 
 const screen = createScreen(canvas, draw);
-const frames = createFrames(canvas, frame);
+const frames = stage(canvas, { draw: (_, now) => { if (frame(now)) frames.poke(); } }); // after createScreen, which must be the first to open the canvas
 
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (!rects || !game || atSideEdge(e)) return; // an edge swipe is the back gesture: it moves nothing
-  const p = screen.toLogical(e.clientX, e.clientY);
+  const p = screen.at(e.clientX, e.clientY);
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
   pointers.set(e.pointerId, p.x);
   if (driver === null) driver = e.pointerId;
@@ -309,7 +309,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
 canvas.addEventListener('pointermove', (e) => {
   if (!pointers.has(e.pointerId)) return;
-  const x = screen.toLogical(e.clientX, e.clientY).x;
+  const x = screen.at(e.clientX, e.clientY).x;
   const dx = x - pointers.get(e.pointerId);
   pointers.set(e.pointerId, x);
   if (e.pointerId !== driver || !dx) return;
@@ -368,7 +368,7 @@ Object.defineProperty(window, '__bricks', {
       fingers: pointers.size,
       sensitivity,
       count: game ? P.brickCount(game) : 0,
-      view: { W: screen.W, H: screen.H, scale: screen.scale, ox: screen.ox, oy: screen.oy },
+      view: (({ w, h, k, x, y }) => ({ W: w, H: h, scale: k, ox: x, oy: y }))(screen.size()),
       clock: { ...clock },
       step: bgStep,
       particles: fx.particles.length,

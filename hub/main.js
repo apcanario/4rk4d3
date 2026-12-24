@@ -22,19 +22,19 @@ let tm = 0;
 /** The side band where a touch is ignored (INPUT.edgeIgnoreCssPx), in logical px from the canvas's own edge. */
 function edgeBand(s) {
   const ratio = canvas.width / Math.max(1, canvas.clientWidth); // device px per CSS px
-  return Math.max(0, Math.ceil((INPUT.edgeIgnoreCssPx * ratio - s.ox) / s.scale));
+  return Math.max(0, Math.ceil((INPUT.edgeIgnoreCssPx * ratio - s.x) / s.k));
 }
 
 function draw(ctx, s) {
-  grid = gridLayout(s.W, s.H, s.safe, edgeBand(s));
+  grid = gridLayout(s.w, s.h, s.safe, edgeBand(s));
   // The hub never advances the clock; it shows the phase it stands at.
   const phase = phaseOf(clock.active);
   // The sky above the low grid is the picture: the horizon sits just above the
   // cards, the sun on it, clouds and (at the last steps) stars above (§5a).
   const scene = hubScene(grid, s.safe);
   const m = still.matches ? 0 : tm;
-  drawScene(ctx, s.W, s.H, { ...scene, phase, clouds: driftClouds(scene.clouds, s.W, m), glints: shimmer(scene.glints, m) });
-  drawSceneLife(ctx, s.W, grid.horizon, s.safe.top, m);
+  drawScene(ctx, s.w, s.h, { ...scene, phase, clouds: driftClouds(scene.clouds, s.w, m), glints: shimmer(scene.glints, m) });
+  drawSceneLife(ctx, s.w, grid.horizon, s.safe.top, m);
   const step = sceneStep(phase);
   canvas.dataset.scene = String(step);
   canvas.dataset.tm = m.toFixed(2);
@@ -97,7 +97,7 @@ addEventListener('popstate', () => {
 if (history.state && history.state.rlx) history.back();
 
 function targetAt(e) {
-  const p = screen.toLogical(e.clientX, e.clientY);
+  const p = screen.at(e.clientX, e.clientY);
   for (const c of CARDS) if (hitTest(p, grid.cards[c.id], 2)) return c.id;
   return null;
 }
