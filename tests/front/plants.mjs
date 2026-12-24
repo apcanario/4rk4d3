@@ -15,7 +15,7 @@ export const PLANTS = [
   { name: 'the hub lets a frame come 2 ms early', files: hub('now - lastFrame < 1000 / LIFE.fps', 'now - lastFrame < 1000 / LIFE.fps - 2'), runs: ['hub: screens'] },
   { name: 'the hub goes on behind the game', files: hub('(game && game.shown) || now', 'now'), runs: ['hub: opens a game'] },
   { name: 'a card opens when the finger lifts beside it', files: hub('if (hit && hit === was &&', 'if (was &&'), runs: ['hub: a card'] },
-  { name: 'back leaves the game open', files: hub('if (game && game.shown) {\n    discard();', 'if (game && game.shown) {'), runs: ['hub: opens a game'] },
+  { name: 'back leaves the game open', files: hub('if (game && game.shown) {\n    discard();', 'if (game && game.shown) {'), runs: ['hub: opens a game'], stuck: true },
   { name: 'reduced motion is not read', files: hub('if (still.matches || ', 'if ('), runs: ['hub: reduced motion'] },
   { name: 'the frame of a game is 1 px lower', files: css('iframe.game {\n  position: fixed;\n  inset: 0;', 'iframe.game {\n  position: fixed;\n  inset: 1px 0 0;'), runs: ['hub: opens a game'] },
   // ---- the games ----
@@ -28,6 +28,11 @@ export const PLANTS = [
   { name: 'Pool stops one frame early', files: pool('return busy(now);', 'return busy(now) && world.sinceShot < 3;'), runs: ['pool: pulls'] },
   { name: 'the sand of Pool lies in other places', files: engine('random')('0x6D2B79F5', '0x6D2B79F7'), runs: ['pool: pulls'] },
   { name: 'the engine forgets the frame that was asked for while it draws', files: engine('stage')('asked = 0;\n    try', 'try'), runs: ['bricks: a finger'] },
+  { name: 'one error stops the hub for good', files: engine('stage')('finally { if (on) poke(); }', 'finally { /* no */ } if (on) poke();'), runs: ['hub: an error'] },
+  { name: 'Bricks does not hear a change of colours behind another app', files: bricks('  retheme();\n  bg = null;', '  if (document.hidden) return;\n  retheme();\n  bg = null;'), runs: ['bricks: turned'] },
+  { name: 'a turn behind another app is lost', files: pixel('    if (!w || !h) return;', '    if (!w || !h || document.hidden) return;'), runs: ['hub: turned', 'bricks: turned', 'pool: turned'] },
+  { name: 'Pool does not hear that the page is back from the memory', files: pool("addEventListener('pageshow', () => { aim", "addEventListener('pageshow', (e) => { if (e.persisted) return; aim"), runs: ['pool: behind'] },
+  { name: 'a frame that was taken back asks again and again', files: file('shared/frames.js')('if (!asked) return;', 'if (!asked) { screen.poke(); return; }'), runs: ['bricks: behind'] },
   { name: 'a frame that was taken back is drawn', files: file('shared/frames.js')('drop() { asked = false; }', 'drop() { /* no */ }'), runs: ['bricks: behind', 'pool: behind'] },
   // ---- vibration ----
   { name: 'a pot vibrates 23 ms and not 24', files: pool('hapticPotMs: 24', 'hapticPotMs: 23'), runs: ['pool: a played run, small'] },

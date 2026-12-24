@@ -64,9 +64,14 @@ try {
     console.log(`${count(one)}, two times: ${bad ? `DIFFERENT\n${d.join('\n')}` : 'EQUAL'}; ${secs()} s`);
   } else if (command === 'plant') {
     const was = read(gunzipSync(readFileSync(RECORD)).toString()), list = PLANTS.filter((p) => wanted(only)(p.name));
+    const clean = await app();
+    const same = differ(Object.fromEntries(Object.entries(was).filter(([k]) => wanted(list.flatMap((p) => p.runs))(k))), await run(clean, list.flatMap((p) => p.runs)));
+    clean.close();
+    if (same.length) throw new Error(`the app with no plant is not equal to the record, so a plant proves nothing\n${same.join('\n')}`);
     let n = 0;
-    await pool(list, 4, async ({ name, files, runs }) => { // each has its own server and its own pages
-      const s = await app(ROOT, files), got = await run(s, runs).catch((e) => ({ 'it does not start': [e.message.split('\n')[0]] })); s.close();
+    await pool(list, 4, async ({ name, files, runs, stuck }) => { // each has its own server and its own pages
+      const s = await app(ROOT, files), got = await run(s, runs).catch((e) => { if (stuck) return { 'the run cannot go on': [e.message.split('\n')[0]] }; bad++; console.log(`BROKEN PLANT: ${name}: ${e.message.split('\n')[0]}`); return null; }); s.close();
+      if (!got) return; // the app did not start: that proves nothing
       if (!Object.keys(got).length) throw new Error(`${name}: no such run`);
       const d = differ(Object.fromEntries(Object.entries(was).filter(([k]) => wanted(runs)(k))), got, 1);
       if (d.length) { n++; console.log(`found: ${name}\n${d.slice(0, 3).join('\n')}`); } else { bad++; console.log(`NOT FOUND: ${name}`); }

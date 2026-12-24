@@ -115,13 +115,15 @@ export async function open(b, url, { page: path = '', screen = 'small', seed = 1
     card: async (id) => { const h = JSON.parse(await page.evaluate(() => document.getElementById('screen').dataset.hits))[id]; return [h.x / r.width, h.y / r.height]; },
     /** The game that is in the hub's frame has loaded and has drawn. */
     loaded: async () => { await until(page, () => { const f = document.querySelector('iframe'), w = f && f.contentWindow, g = w && (w.__bricks || w.__pool); return !!g && w.document.readyState === 'complete' && w.document.getElementById('screen').width !== 300; }); await arrived(); },
-    back: async () => { out.push('-- back'); await page.evaluate(() => history.back()); await page.waitForTimeout(60); await arrived(); },
-    size: async (w, h) => { out.push(`-- the screen is ${w} x ${h}`); r.width = w; r.height = h; await page.setViewportSize({ width: w, height: h }); await arrived(); await arrived(); },
+    back: async () => { out.push('-- back'); await page.evaluate(() => new Promise((done) => { addEventListener('popstate', () => done(), { once: true }); history.back(); })); await arrived(); },
+    size: async (w, h) => { out.push(`-- the screen is ${w} x ${h}`); r.width = w; r.height = h; await page.setViewportSize({ width: w, height: h }); await until(page, `innerWidth === ${w} && innerHeight === ${h}`); await arrived(); await arrived(); },
     theme: async (name) => { out.push(`-- the phone is ${name}`); await page.emulateMedia({ colorScheme: name }); await arrived(); },
     motion: async (v) => { out.push(`-- motion: ${v}`); await page.emulateMedia({ reducedMotion: v }); await arrived(); },
     hide: async (on) => { await page.evaluate((o) => window.__still.hide(o), on); await arrived(); },
-    fire: async (type) => { out.push(`-- ${type}`); await page.evaluate((k) => { for (const w of [window, ...[...document.querySelectorAll('iframe')].map((f) => f.contentWindow)]) w.dispatchEvent(new w.Event(k)); }, type); await arrived(); },
+    fire: async (type) => { out.push(`-- ${type}`); await page.evaluate((k) => { for (const w of [window, ...[...document.querySelectorAll('iframe')].map((f) => f.contentWindow)]) w.dispatchEvent(new w.PageTransitionEvent(k, { persisted: true })); }, type); await arrived(); },
     rate: async (n) => { out.push(`-- a screen of ${n} Hz`); await page.evaluate((k) => window.__still.rate(k), n); },
+    /** The next call to the canvas throws, one time. */
+    fail: async () => { out.push('-- one frame has an error'); await page.evaluate(() => { window.__still.fail = true; }); },
     /** What the canvas holds now, each pixel; and the game's in the hub's frame. */
     pic: async (name = '') => { out.push(`   pixels ${name ? `${name} ` : ''}${await page.evaluate(() => [window, ...[...document.querySelectorAll('iframe')].map((f) => f.contentWindow)].map((w) => window.__still.pixels(w)).join(' and '))}`); },
     /** The whole page as a person sees it. */
@@ -129,7 +131,7 @@ export async function open(b, url, { page: path = '', screen = 'small', seed = 1
     /** How many frames the page asks for in a second when nothing should move. */
     quiet: async () => { const n = await page.evaluate(() => { const a = window.__still.asked; return window.__still.run(1000).then(() => window.__still.asked - a); }); await flush(); out.push(`   frames asked for in one second: ${n}`); },
     bot: (kind, ms) => bot(page, kind, ms).then(flush),
-    reload: async () => { out.push('-- reload'); await flush(); await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(80); await ready(); },
+    reload: async () => { out.push('-- reload'); await flush(); await page.reload({ waitUntil: 'load' }); await until(page, () => !history.state); await ready(); },
     close: async () => { await flush(); await context.close(); },
   };
   const ready = async () => { await until(page, () => { const c = document.getElementById('screen'); return !!c && c.width !== 300 && !!window.__still && (!!window.__bricks || !!window.__pool || window.__still.waiting() > 0); }); await arrived(); };

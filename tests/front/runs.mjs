@@ -58,7 +58,7 @@ add('bricks: two fingers, and the edges', { page: BRICKS, seed: 51 }, async (r) 
 });
 add('bricks: behind another app', { page: BRICKS, seed: 52 }, async (r) => {
   await r.down(0.5, 0.7); await r.run(1500); await r.hide(true); await r.run(3000); await r.pic('hidden'); await r.hide(false); await r.pic('back, before a frame'); await r.run(500); await r.quiet(); await r.move(0.6, 0.7); await r.run(100); await r.up(); await r.run(100); await r.down(0.5, 0.7); await r.run(100); await r.hide(true); await r.hide(false); await r.run(800); await r.pic(); await r.up();
-  await r.down(0.4, 0.7); await r.run(800); await r.fire('pagehide'); await r.run(200); await r.fire('pageshow'); await r.run(200); await r.pic(); await r.quiet(); await r.up(); await r.run(100);
+  await r.down(0.4, 0.7); await r.run(800); await r.fire('pagehide'); await r.quiet(); await r.fire('pageshow'); await r.run(200); await r.pic(); await r.quiet(); await r.up(); await r.run(100);
 });
 add('bricks: the phone is turned while the ball flies', { page: BRICKS, screen: 'big', seed: 53 }, async (r) => { await r.down(0.5, 0.7); await r.run(1500); await r.size(915, 412); await r.pic('before a frame'); await r.run(300); await r.pic(); await r.size(412, 915); await r.pic('before a frame'); await r.run(700); await r.pic(); await r.up(); await r.run(100); await r.size(500, 800); await r.pic('paused, before a frame'); await r.quiet(); await r.pic(); });
 add('bricks: the phone changes its colours; reduced motion', { page: BRICKS, seed: 54 }, async (r) => { await r.bot('bricks', 2500); await r.theme('dark'); await r.run(100); await r.pic('dark'); await r.bot('bricks', 2000); await r.pic(); await r.motion('reduce'); await r.bot('bricks', 2500); await r.pic('still'); await r.theme('light'); await r.quiet(); await r.pic(); });
@@ -78,11 +78,25 @@ add('pool: the edges, two fingers, a finger that is taken', { page: POOL, seed: 
 add('pool: behind another app', { page: POOL, seed: 62 }, async (r) => {
   await r.down(0.5, 0.6); await drag(r, [[0.5, 0.7]]); await r.hide(true); await r.run(1000); await r.hide(false); await r.pic('the pull is gone'); await r.run(100); await r.up(); await r.run(200); await r.pic();
   await shoot(r, 0.02, 0.15); await r.run(400); await r.hide(true); await r.run(5000); await r.pic('hidden'); await r.hide(false); await r.pic('back, before a frame'); await r.run(500); await r.pic('it goes on'); await r.hide(true); await r.hide(false); await r.run(300); await r.fire('pagehide'); await r.fire('pageshow'); await r.run(8000); await r.pic('at rest'); await r.quiet();
+  await r.down(0.5, 0.6); await drag(r, [[0.5, 0.7]]); await r.fire('pagehide'); await r.fire('pageshow'); await r.run(100); await r.pic('back from the memory: the pull is gone'); await r.up(); await r.run(100);
 });
 add('pool: the phone is turned: a fresh table', { page: POOL, screen: 'big', seed: 63 }, async (r) => { await shoot(r, 0.02, 0.15); await r.run(500); await r.size(915, 412); await r.pic('before a frame'); await r.run(300); await r.pic(); await r.size(412, 915); await r.run(100); await r.down(0.5, 0.6); await drag(r, [[0.5, 0.7]]); await r.size(412, 880); await r.pic('the pull is gone'); await r.up(); await r.run(200); await r.pic(); await r.quiet(); });
 add('pool: the phone changes its colours; reduced motion', { page: POOL, seed: 64 }, async (r) => { await r.bot('pool', 3000); await r.theme('dark'); await r.pic('before a frame'); await r.run(300); await r.motion('reduce'); await r.bot('pool', 20000); await r.pic(); await r.theme('light'); await r.run(200); await r.pic(); });
 add('pool: screens of 90, 120 and 30 Hz', { page: POOL, seed: 65, hz: 90 }, async (r) => { await r.bot('pool', 3000); await r.rate(120); await r.bot('pool', 3000); await r.rate(30); await r.bot('pool', 3000); await r.pic(); });
 add('pool: until a new rack', { page: POOL, seed: 66, hz: 30, group: 5000 }, async (r) => { for (let i = 0; i < 7; i++) { await r.bot('pool', 60000); await r.pic(); } });
+
+// ---- things that happen while another app is in front, and an error ----
+for (const [name, page] of [['hub', ''], ['bricks', BRICKS], ['pool', POOL]]) {
+  add(`${name}: turned and dark while behind another app`, { page, screen: 'big', seed: 80 }, async (r) => {
+    await r.run(300); await r.hide(true); await r.theme('dark'); await r.run(500); await r.hide(false); await r.pic('dark, before a frame'); await r.run(200); await r.pic('dark');
+    await r.hide(true); await r.size(915, 412); await r.run(500); await r.hide(false); await r.pic('turned, before a frame'); await r.run(200); await r.pic('turned'); await r.theme('light'); await r.run(200); await r.pic('light');
+  });
+  add(`${name}: an error in one frame`, { page, screen: 'small', seed: 81 }, async (r) => {
+    if (name === 'bricks') await r.down(0.5, 0.7); else await r.run(100);
+    if (name === 'pool') await shoot(r, 0.02, 0.15);
+    await r.run(400); await r.fail(); await r.run(1000); await r.pic(); if (name === 'bricks') { await r.up(); await r.down(0.4, 0.7); } await r.run(1000); await r.pic();
+  });
+}
 
 // ---- vibration ----
 for (const vibration of ['app', 'none', 'refused', 'throws']) add(`vibration: ${vibration}`, { screen: 'small', seed: 70, vibration }, async (r) => { await openCard(r, 'bricks'); await r.bot('bricks', 4000); await r.back(); await openCard(r, 'pool'); await r.bot('pool', 5000); await r.pic(); });

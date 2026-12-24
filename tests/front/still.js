@@ -15,7 +15,7 @@
     const at = (k) => Math.round((k * 10000) / hz) / 10; // as Chrome gives it: to 0.1 ms
     const live = (w) => w === root || w.top === root; // a frame that was taken off the page gets nothing more
     const s = {
-      now: () => t, log, asked: 0, hidden: false, before: null, seed: 1, broken: '',
+      now: () => t, log, asked: 0, hidden: false, before: null, fail: false,
       say: (what) => log.push([t, 'say', what]),
       frames: () => new Promise((done) => real(() => real(done))), // two real frames: an input or a new size has arrived
       rate(n) { hz = n; frame = Math.floor((t * n) / 1000); while (at(frame) <= t) frame++; },
@@ -137,7 +137,7 @@
   window.__get = (c) => HTMLCanvasElement.prototype.getContext.call(c, '2d');
   for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(G))) {
     if (d.set) Object.defineProperty(G, k, { ...d, set(v) { mark(this.canvas, k, [v]); d.set.call(this, v); } });
-    else if (typeof d.value === 'function' && !['constructor', 'getImageData'].includes(k)) G[k] = function (...a) { mark(this.canvas, k, a); return d.value.apply(this, a); };
+    else if (typeof d.value === 'function' && !['constructor', 'getImageData'].includes(k)) G[k] = function (...a) { if (S.fail && k === 'fillRect') { S.fail = false; throw new Error('one bad frame'); } mark(this.canvas, k, a); return d.value.apply(this, a); };
   }
   addEventListener('error', (e) => S.log.push([S.now(), 'error', e.message]));
   addEventListener('unhandledrejection', (e) => S.log.push([S.now(), 'error', String(e.reason)]));

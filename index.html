@@ -13,6 +13,16 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="stylesheet" href="shared/tokens.css">
 <link rel="stylesheet" href="shared/theme.css">
+<!-- each module that the hub loads, so that all of them are asked for at once -->
+<link rel="modulepreload" href="hub/main.js">
+<link rel="modulepreload" href="hub/cards.js">
+<link rel="modulepreload" href="hub/life.js">
+<link rel="modulepreload" href="shared/pixel.js">
+<link rel="modulepreload" href="shared/session.js">
+<link rel="modulepreload" href="shared/tokens.js">
+<link rel="modulepreload" href="shared/tokens.values.js">
+<link rel="modulepreload" href="shared/native.js">
+<link rel="modulepreload" href="engines/stage.js">
 </head>
 <body>
 <canvas class="screen" id="screen" role="img" aria-label="Two games: Bricks and Pool. The Android back gesture returns from a game."></canvas>

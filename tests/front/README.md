@@ -3,9 +3,9 @@
 It opens the app in Chromium with a clock that stands still, a fixed chance and a finger, and writes down what the app does. The record in `record/run.txt.gz` is of `main`, at the commit in its first line. A check compares each line. The way of work is that of apcanario/esc and apcanario/rdr.
 
 - **What a line holds:** each frame that is drawn (when, each call to the canvas with its numbers), the state of the game after it, each vibration with its time, and the pixels of the canvas at the named moments. `photo` is the page as a person sees it.
-- **The runs** (`runs.mjs`): the hub, Bricks and Pool at three sizes with whole pixels (720x1280 at scale 5, 1082x2402 at 8, 2100x945 on its side), a real phone of 1080 pixels, a very small and a very large screen; one and two fingers, the edges, a lifted and a taken finger, back, another app in front, a turn, light and dark, reduced motion, screens of 30 to 120 Hz, the Android app's own vibration, and no network.
-- **Commands:** at the top of `front.mjs`. `npm run front -- plant` puts 26 faults in the app, one at a time. Each must be found.
-- **Not proven here:** a real phone, how a vibration feels, a real GPU.
+- **The runs** (`runs.mjs`): the hub, Bricks and Pool at three sizes with whole pixels (720x1280 at scale 5, 1082x2402 at 8, 2100x945 on its side), a real phone of 1080 pixels, a very small and a very large screen; one and two fingers, the edges, a lifted and a taken finger, back, another app in front (also a turn and other colours then), an error in one frame, a turn, light and dark, reduced motion, screens of 30 to 120 Hz, the Android app's own vibration, and no network.
+- **Commands:** at the top of `front.mjs`. `npm run front -- plant` puts 33 faults in the app, one at a time. Each must be found; an app that does not start proves nothing and is red.
+- **Not proven here:** a real phone, a page that the browser itself brings back from its memory, how a vibration feels, a real GPU.
 
 The record is never made again to turn a red check green. When a change of the app is wanted, the pull request makes the record again from its own commit (`write <commit>`), and the changelog names each run that differs.
 
