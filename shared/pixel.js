@@ -1,10 +1,11 @@
-// RLX pixel layer (PLAN §3, §4): canvas setup, integer scaling, stepped-corner
+// RLX pixel layer (PLAN §3, §4): the screen on the toolkit's engine, stepped-corner
 // shapes, dither, the sunset scene, the shared input values, and page
 // hygiene shared by every page.
 
 import { LOGICAL_WIDTH, COLORS, SKY_BANDS, mix, shade, highlight, scenePalette, tokens } from './tokens.js';
 import { SESSION, sceneStep } from './session.js';
 import { inApp } from './native.js';
+import { pixelStage } from '../engines/stage.js';
 
 export const SEA_HEIGHT = 42;
 export const SUN_RADIUS = 24;
@@ -23,6 +24,20 @@ export function atSideEdge(e) {
 }
 
 /**
+ * A finger that came down before the page could hear it (a slow phone, a quick thumb): its first move counts as its touch.
+ * Only for the first finger of the page: after that an unheard finger is one that the game left out on purpose. Call it before the game listens.
+ */
+export function lateFinger(canvas, down) {
+  let heard = false;
+  canvas.addEventListener('pointerdown', () => { heard = true; });
+  canvas.addEventListener('pointermove', (e) => {
+    if (heard || !e.buttons) return; // no button: a mouse that only passes
+    heard = true;
+    down(e);
+  });
+}
+
+/**
  * The drag sensitivity that carries a thing across `travel` logical px for a
  * thumb movement of INPUT.thumbTravel of the screen width (screenW, in the
  * same logical px the finger is measured in).
@@ -36,137 +51,31 @@ export const reducedMotion = () => !!(motionQuery && motionQuery.matches);
 
 /* ---------- screen: logical canvas, integer scale, centred ---------- */
 
+/** The safe edges of the phone in CSS px. A game in the hub's frame reads the hub's: the frame fills the screen, and they are only reported to the top page. */
+function safeEdges() {
+  let probe = document.querySelector('.safe-probe');
+  if (!probe) {
+    probe = document.createElement('div');
+    probe.className = 'safe-probe';
+    document.body.appendChild(probe);
+  }
+  try {
+    probe = (window.top !== window && window.top.document.querySelector('.safe-probe')) || probe;
+  } catch (err) {
+    /* a page we may not read: our own */
+  }
+  const cs = probe.ownerDocument.defaultView.getComputedStyle(probe);
+  return [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].map(parseFloat);
+}
+
 /**
- * Bind a full-screen display canvas. draw(ctx, screen) paints the logical
- * 135 x H buffer; the buffer is then blitted at the largest integer scale that
- * fits the screen width in device pixels, centred, nearest-neighbour.
+ * The full-screen canvas: the toolkit's engine pixelStage, with a picture of
+ * 135 x H logical px in whole steps of screen pixels. draw(ctx, size) paints
+ * the picture; size is { w, h, k: the scale, x, y: the offset, safe }.
  */
 export function createScreen(canvas, draw) {
-  const view = canvas.getContext('2d', { alpha: false });
-  const buffer = document.createElement('canvas');
-  const ctx = buffer.getContext('2d', { alpha: false });
-  const probe = document.createElement('div');
-  probe.className = 'safe-probe';
-  document.body.appendChild(probe);
-
-  const screen = {
-    W: LOGICAL_WIDTH,
-    H: 0,
-    scale: 1,
-    ox: 0,
-    oy: 0,
-    safe: { top: 0, right: 0, bottom: 0, left: 0 },
-    ctx,
-    render,
-    toLogical,
-  };
-
-  let devW = 0;
-  let devH = 0;
-
-  function measureSafe() {
-    // A game in the hub's frame reads the hub's insets: the frame fills the
-    // screen, and the insets are only reported to the top page.
-    let p = /** @type {Element} */ (probe);
-    try {
-      const hub = window.top !== window && window.top.document.querySelector('.safe-probe');
-      if (hub) p = hub;
-    } catch (err) {
-      p = probe;
-    }
-    const cs = p.ownerDocument.defaultView.getComputedStyle(p);
-    const ratio = devW / Math.max(1, canvas.clientWidth); // device px per CSS px
-    const conv = (v) => Math.ceil((parseFloat(v) || 0) * ratio / screen.scale);
-    screen.safe = {
-      top: conv(cs.paddingTop),
-      right: conv(cs.paddingRight),
-      bottom: conv(cs.paddingBottom),
-      left: conv(cs.paddingLeft),
-    };
-  }
-
-  function layout(w, h) {
-    if (!w || !h) return;
-    devW = w;
-    devH = h;
-    canvas.width = devW;
-    canvas.height = devH;
-    // Largest integer scale that fits the width; on a short or landscape
-    // window, step down until the logical height reaches MIN_HEIGHT.
-    let scale = Math.max(1, Math.floor(devW / LOGICAL_WIDTH));
-    while (scale > 1 && Math.floor(devH / scale) < MIN_HEIGHT) scale--;
-    screen.scale = scale;
-    screen.H = Math.max(1, Math.floor(devH / scale));
-    screen.ox = Math.floor((devW - LOGICAL_WIDTH * screen.scale) / 2);
-    screen.oy = Math.floor((devH - screen.H * screen.scale) / 2);
-    buffer.width = LOGICAL_WIDTH;
-    buffer.height = screen.H;
-    measureSafe();
-    render();
-  }
-
-  function render() {
-    if (!devW) return;
-    ctx.imageSmoothingEnabled = false;
-    draw(ctx, screen);
-    present();
-  }
-
-  function present() {
-    view.imageSmoothingEnabled = false;
-    const { scale, ox, oy, H } = screen;
-    const W = LOGICAL_WIDTH;
-    const right = ox + W * scale;
-    const bottom = oy + H * scale;
-    // Device pixels left over around the centred image continue its edge
-    // columns and rows, so the scene runs to the screen edges with no seams.
-    if (ox > 0) view.drawImage(buffer, 0, 0, 1, H, 0, oy, ox, H * scale);
-    if (right < devW) view.drawImage(buffer, W - 1, 0, 1, H, right, oy, devW - right, H * scale);
-    if (oy > 0) view.drawImage(buffer, 0, 0, W, 1, 0, 0, devW, oy);
-    if (bottom < devH) view.drawImage(buffer, 0, H - 1, W, 1, 0, bottom, devW, devH - bottom);
-    view.drawImage(buffer, 0, 0, W, H, ox, oy, W * scale, H * scale);
-  }
-
-  function toLogical(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    const dx = (clientX - rect.left) * (devW / rect.width);
-    const dy = (clientY - rect.top) * (devH / rect.height);
-    return { x: (dx - screen.ox) / screen.scale, y: (dy - screen.oy) / screen.scale };
-  }
-
-  function fallbackSize() {
-    const dpr = window.devicePixelRatio || 1;
-    layout(Math.round(canvas.clientWidth * dpr), Math.round(canvas.clientHeight * dpr));
-  }
-
-  let observed = false;
-  if (typeof ResizeObserver === 'function') {
-    try {
-      const ro = new ResizeObserver((entries) => {
-        const e = entries[entries.length - 1];
-        const box = e.devicePixelContentBoxSize && e.devicePixelContentBoxSize[0];
-        const dpr = window.devicePixelRatio || 1;
-        const cw = e.contentRect.width * dpr;
-        const ch = e.contentRect.height * dpr;
-        // Trust the exact device-pixel box when it agrees with the DPR (it
-        // does on phones); emulators can report it in CSS px instead.
-        if (box && Math.abs(box.inlineSize - cw) <= 1 && Math.abs(box.blockSize - ch) <= 1) {
-          layout(box.inlineSize, box.blockSize);
-        } else {
-          layout(Math.round(cw), Math.round(ch));
-        }
-      });
-      ro.observe(canvas, { box: 'device-pixel-content-box' });
-      observed = true;
-    } catch (err) {
-      observed = false;
-    }
-  }
-  if (!observed) {
-    addEventListener('resize', fallbackSize);
-    fallbackSize();
-  }
-  addEventListener('pageshow', () => render());
+  const screen = pixelStage(canvas, { draw, width: LOGICAL_WIDTH, rows: MIN_HEIGHT, edges: safeEdges });
+  addEventListener('pageshow', () => screen.render());
   return screen;
 }
 
@@ -416,19 +325,20 @@ export function hitTest(p, r, pad = 0) {
   return p.x >= r.x - pad && p.x < r.x + r.w + pad && p.y >= r.y - pad && p.y < r.y + r.h + pad;
 }
 
-/** Publish hit rects in CSS px on the canvas, so automated tests can find them. */
-export function publishHits(canvas, screen, rects) {
+/** Publish hit rects in CSS px on the canvas, so automated tests can find them. size: what createScreen gives to draw. */
+export function publishHits(canvas, size, rects) {
   const rect = canvas.getBoundingClientRect();
-  const k = rect.width / canvas.width; // CSS px per device px
+  const css = rect.width / canvas.width; // CSS px per device px
+  const { w, h, k, x, y } = size;
   const out = {};
   for (const [id, r] of Object.entries(rects)) {
     out[id] = {
-      x: rect.left + (screen.ox + (r.x + r.w / 2) * screen.scale) * k,
-      y: rect.top + (screen.oy + (r.y + r.h / 2) * screen.scale) * k,
+      x: rect.left + (x + (r.x + r.w / 2) * k) * css,
+      y: rect.top + (y + (r.y + r.h / 2) * k) * css,
     };
   }
   canvas.dataset.hits = JSON.stringify(out);
-  canvas.dataset.layout = JSON.stringify({ W: screen.W, H: screen.H, scale: screen.scale, rects });
+  canvas.dataset.layout = JSON.stringify({ W: w, H: h, scale: k, rects });
 }
 
 /* ---------- page hygiene and install ---------- */
@@ -477,7 +387,9 @@ export function initPage() {
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (again) return;
         again = true;
-        location.reload();
+        if (window.top !== window) return; // a game in the hub's frame: the hub does it
+        if (document.body.dataset.game) addEventListener('popstate', () => location.reload()); // a game is open: it is not taken away, the hub loads again after it
+        else location.reload();
       });
     }
   }

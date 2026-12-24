@@ -1,12 +1,12 @@
-The gate paths for engines/, and the approved case folder (RLX-2): DONE
+rlx on the newer engines, the emulator walk, the faults of a fresh player (RLX-3): DONE
 Ran in: C-cloud
-Did: `engines/**` and `tsconfig.check.json` in the gate config, `engines/**` in the paths of the Android build; the approved `portfolio/` with its ledger and `facts-allow.txt`.
-Evidence: docs/CHANGELOG.md, 2026-12-24; the portfolio's `tools/check.py`: 0 errors.
-Not verified: an Android build started by `engines/` alone; the case pages on the live site; from RLX-1: a phone, a WebView older than version 85.
-Rulings: none.
-For Pedro: (1) the pull request waits for the new `/method/` page of the portfolio site; merge it after that, not before. The check `guard` needs a label from a person. (2) Two minutes on the phone: both games, lift, back, another app and back. It must feel as before. (3) From before: the signing secrets, the phone checks (`python3 .agent/board.py next`).
-NEXT: row 21, the console line that the release check needs (now in `hub/main.js`).
-Where: C-cloud | Model: Sonnet | Other place: none named in this repo
+Did: engines `stage` and `haptics` of the toolkit at ea899ad, `shared/frames.js` gone; `tools/android-smoke.sh` and its judge repaired, with `tests/android-smoke.mjs`; the ready line (row 21); the hub rests behind a game (row 27); six faults that a fresh player found (row 28).
+Evidence: docs/CHANGELOG.md, 2026-12-24; `sh tests/all.sh`; `npm run front -- plant`: 33 of 33.
+Not verified: a phone, an emulator, the Android build; the live site.
+Rulings: the first finger on a card wins; a pull before a new rack is ignored. No play value of Pool changed.
+For Pedro: (1) one minute on the phone: open Bricks, keep a finger down, go back with the back gesture, tap a card: it must open. (2) The emulator check, when wanted: Actions, android, Run workflow. (3) From before: the signing secrets, the phone checks (`python3 .agent/board.py next`).
+NEXT: row 29, one line in the toolkit's `pixelStage`, then take the engine again here. No other row is ready for an agent.
+Where: C-cloud, in apcanario/toolkit | Model: a small one is enough | Other place: none named in this repo
 Paste:
-  Read AGENTS.md. Work backlog row 21-release-page-ready-line on a branch and open a pull request.
+  In apcanario/toolkit, engines/stage/stage.js, pixelStage: draw the strips above and under the picture from x over w * k, then fill the corners, with a test. Why: apcanario/4rk4d3, backlog row 29.
 Notes:

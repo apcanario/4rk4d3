@@ -11,8 +11,10 @@ initPage();
 // windows onto the games side by side over the sunset scene. No text of any kind.
 
 const clock = sessionClock(); // the one session clock: the hub holds it, the games it opens share it
-let pressed = null;
+let pressed = null; // the card under the finger
+let finger = null; // the one finger that pressed it: another one opens and stops nothing
 let grid = null;
+let said = false;
 
 // The hub is alive: clouds drift, gulls and a boat cross the sky, the sea glitters, the cards ride the swell,
 // each card's picture moves. tm is the hub's own clock in seconds; reduced motion keeps it at 0, the still picture.
@@ -22,19 +24,19 @@ let tm = 0;
 /** The side band where a touch is ignored (INPUT.edgeIgnoreCssPx), in logical px from the canvas's own edge. */
 function edgeBand(s) {
   const ratio = canvas.width / Math.max(1, canvas.clientWidth); // device px per CSS px
-  return Math.max(0, Math.ceil((INPUT.edgeIgnoreCssPx * ratio - s.ox) / s.scale));
+  return Math.max(0, Math.ceil((INPUT.edgeIgnoreCssPx * ratio - s.x) / s.k));
 }
 
 function draw(ctx, s) {
-  grid = gridLayout(s.W, s.H, s.safe, edgeBand(s));
+  grid = gridLayout(s.w, s.h, s.safe, edgeBand(s));
   // The hub never advances the clock; it shows the phase it stands at.
   const phase = phaseOf(clock.active);
   // The sky above the low grid is the picture: the horizon sits just above the
   // cards, the sun on it, clouds and (at the last steps) stars above (§5a).
   const scene = hubScene(grid, s.safe);
   const m = still.matches ? 0 : tm;
-  drawScene(ctx, s.W, s.H, { ...scene, phase, clouds: driftClouds(scene.clouds, s.W, m), glints: shimmer(scene.glints, m) });
-  drawSceneLife(ctx, s.W, grid.horizon, s.safe.top, m);
+  drawScene(ctx, s.w, s.h, { ...scene, phase, clouds: driftClouds(scene.clouds, s.w, m), glints: shimmer(scene.glints, m) });
+  drawSceneLife(ctx, s.w, grid.horizon, s.safe.top, m);
   const step = sceneStep(phase);
   canvas.dataset.scene = String(step);
   canvas.dataset.tm = m.toFixed(2);
@@ -45,6 +47,8 @@ function draw(ctx, s) {
   }
   canvas.dataset.grid = JSON.stringify({ ...grid, windows, edge: edgeBand(s), safe: s.safe, stars: scene.stars, starCount: scene.starCount ?? null, clouds: scene.clouds, sunX: scene.sunX, sunRadius: scene.sunRadius, glints: scene.glints });
   publishHits(canvas, s, grid.cards);
+  if (!said) console.log('release: page ready'); // the release check waits for this line (scripts/release/smoke.sh): the hub is drawn
+  said = true;
 }
 
 const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('screen'));
@@ -60,7 +64,7 @@ onThemeChange(() => requestAnimationFrame(() => screen.render()));
 // Android back gesture returns here. Going back removes the frame: the next
 // opening is a fresh game. The page itself never leaves the hub, so the
 // session clock lives on in memory across games.
-let game = null; // { el, id, shown }
+let game = null; // { el, id, shown, touches: the fingers that are down in the game }
 
 function prepare(t) {
   discard();
@@ -69,26 +73,40 @@ function prepare(t) {
   el.title = t.name;
   el.src = t.href;
   document.body.appendChild(el);
-  game = { el, id: t.id, shown: false };
+  const g = { el, id: t.id, shown: false, touches: 0 };
+  game = g;
+  el.addEventListener('load', () => {
+    const count = (e) => {
+      g.touches = e.touches.length;
+      if (game !== g && !g.touches) el.remove(); // it was left with a finger down: see discard()
+    };
+    for (const type of ['touchstart', 'touchend', 'touchcancel']) el.contentWindow.addEventListener(type, count, { capture: true, passive: true });
+  });
 }
 
 function show() {
   game.shown = true;
   game.el.classList.add('shown');
   document.body.dataset.game = game.id;
+  wake();
   history.pushState({ rlx: game.id }, '');
 }
 
+/** The game goes. With a finger still down in it, it stops and is not seen, and its frame goes when that finger lifts: Chromium gives the page no pointer events any more when a frame is taken away under a touch. */
 function discard() {
   if (!game) return;
-  game.el.remove();
+  const { el, touches } = game;
   game = null;
   delete document.body.dataset.game;
+  if (!touches) { el.remove(); return; }
+  el.classList.remove('shown');
+  el.contentWindow.dispatchEvent(new Event('pagehide'));
 }
 
 addEventListener('popstate', () => {
   if (game && game.shown) {
     discard();
+    wake();
     screen.render();
   }
 });
@@ -97,17 +115,18 @@ addEventListener('popstate', () => {
 if (history.state && history.state.rlx) history.back();
 
 function targetAt(e) {
-  const p = screen.toLogical(e.clientX, e.clientY);
+  const p = screen.at(e.clientX, e.clientY);
   for (const c of CARDS) if (hitTest(p, grid.cards[c.id], 2)) return c.id;
   return null;
 }
 
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  if (game && game.shown) return;
+  if (pressed || (game && game.shown)) return;
   if (atSideEdge(e)) return; // the back gesture's band: a touch that begins here opens nothing
   pressed = targetAt(e);
   if (pressed) {
+    finger = e.pointerId;
     prepare(CARDS.find((c) => c.id === pressed));
     screen.render();
   }
@@ -115,6 +134,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
 canvas.addEventListener('pointerup', (e) => {
   e.preventDefault();
+  if (pressed && e.pointerId !== finger) return;
   const hit = targetAt(e);
   const was = pressed;
   pressed = null;
@@ -123,8 +143,9 @@ canvas.addEventListener('pointerup', (e) => {
   screen.render();
 });
 
-const release = () => {
-  if (pressed) {
+/** @param {PointerEvent} [e] */
+const release = (e) => {
+  if (pressed && (!e || e.pointerId === finger)) {
     pressed = null;
     if (game && !game.shown) discard();
     screen.render();
@@ -133,16 +154,21 @@ const release = () => {
 canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('pointerleave', release);
 addEventListener('pageshow', () => { release(); screen.render(); });
-// The loop: it draws only while the hub is what is shown (not hidden, no game open) and motion is allowed.
+// The loop: it draws, and asks for frames, only while the hub is what is shown (not hidden, no game open) and motion is allowed.
 const born = performance.now();
 let lastFrame = 0;
 // The engine's own `fps` would let a frame come 2 ms early, so the hub would draw more of them: the rule stays here.
 function tick(now) {
-  if (still.matches || document.hidden || (game && game.shown) || now - lastFrame < 1000 / LIFE.fps) return;
+  if (document.hidden || now - lastFrame < 1000 / LIFE.fps) return;
   lastFrame = now;
   tm = Math.max(0, now - born) / 1000; // a first frame's time can be earlier than born
   screen.render();
 }
-stage(canvas, { draw: (_, now) => tick(now) }).start();
-still.addEventListener('change', () => { tm = 0; screen.render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) screen.render(); });
+const loop = stage(canvas, { draw: (_, now) => tick(now) });
+function wake() {
+  if (still.matches || (game && game.shown)) loop.drop();
+  else loop.start();
+}
+wake();
+still.addEventListener('change', () => { tm = 0; wake(); screen.render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) release(); else screen.render(); });

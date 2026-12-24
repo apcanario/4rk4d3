@@ -13,5 +13,6 @@ node tests/haptics-native.mjs
 node tests/types.test.mjs
 node tests/taken.mjs engines
 node tests/engines.test.mjs
+node tests/android-smoke.mjs
 python3 tests/check.py
 node tests/front/front.mjs

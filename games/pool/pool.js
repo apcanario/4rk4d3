@@ -48,8 +48,8 @@ export const CONFIG = Object.freeze({
 });
 
 import { LOGICAL_WIDTH, COLORS, BRICK_ROWS, mix, highlight, line, tokens, onThemeChange } from '../../shared/tokens.js';
-import { createScreen, initPage, atSideEdge, reducedMotion } from '../../shared/pixel.js';
-import { createFrames } from '../../shared/frames.js';
+import { createScreen, initPage, atSideEdge, lateFinger, reducedMotion } from '../../shared/pixel.js';
+import { stage } from '../../engines/stage.js';
 import { tick } from '../../shared/haptics.js';
 import { rng } from '../../engines/random.js';
 import * as S from './sim.js';
@@ -124,7 +124,7 @@ function drawBall(ctx, b, fill, rim, set, r = /** @type {number} */ (CONFIG.ball
 function drawTable(ctx, s, set) {
   const c = set.COLORS;
   ctx.fillStyle = c.sandWall;
-  ctx.fillRect(0, 0, s.W, s.H);
+  ctx.fillRect(0, 0, s.w, s.h);
   ctx.fillStyle = c.sand;
   ctx.fillRect(table.x0, table.y0, table.x1 - table.x0, table.y1 - table.y0);
   ctx.fillStyle = c.wetSand; // the 1 px lip, innermost of the band
@@ -230,10 +230,10 @@ function draw(ctx, s) {
 /* ---------- the table for this screen ---------- */
 
 function ensure(s) {
-  const key = `${s.H}|${s.safe.top}|${s.safe.right}|${s.safe.bottom}|${s.safe.left}`;
+  const key = `${s.h}|${s.safe.top}|${s.safe.right}|${s.safe.bottom}|${s.safe.left}`;
   if (world && key === layoutKey) return;
   layoutKey = key;
-  table = S.makeTable(LOGICAL_WIDTH, s.H, s.safe, CONFIG);
+  table = S.makeTable(LOGICAL_WIDTH, s.h, s.safe, CONFIG);
   world = S.createWorld(table, CONFIG); // a new screen size starts a fresh rack
   drawRefs();
   pots = [];
@@ -276,28 +276,31 @@ function frame(now) {
 }
 
 function redraw() {
-  if (!document.hidden && frames.ask()) last = performance.now();
+  if (!document.hidden && frames.poke()) last = performance.now();
 }
 
 /* ---------- input: pull back anywhere, release to shoot ---------- */
 
 const screen = createScreen(canvas, draw);
-const frames = createFrames(canvas, frame);
+const frames = stage(canvas, { draw: (_, now) => { if (frame(now)) frames.poke(); } }); // after createScreen, which must be the first to open the canvas
 
-canvas.addEventListener('pointerdown', (e) => {
+/** @param {PointerEvent} e */
+function down(e) {
   e.preventDefault();
   if (aim || !world || atSideEdge(e)) return;
   const cue = world.balls[0];
-  if (cue.potted || S.anyMoving(world)) return; // a touch while any ball moves is ignored
+  if (cue.potted || world.rackAt >= 0 || S.anyMoving(world)) return; // a touch while any ball moves, or before a new rack, is ignored
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
-  const p = screen.toLogical(e.clientX, e.clientY);
+  const p = screen.at(e.clientX, e.clientY);
   aim = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
   redraw();
-});
+}
+canvas.addEventListener('pointerdown', down);
+lateFinger(canvas, down);
 
 canvas.addEventListener('pointermove', (e) => {
   if (!aim || e.pointerId !== aim.id) return;
-  const p = screen.toLogical(e.clientX, e.clientY);
+  const p = screen.at(e.clientX, e.clientY);
   aim.x = p.x;
   aim.y = p.y;
   redraw();
@@ -306,7 +309,7 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('pointerup', (e) => {
   e.preventDefault();
   if (!aim || e.pointerId !== aim.id) return;
-  const p = screen.toLogical(e.clientX, e.clientY);
+  const p = screen.at(e.clientX, e.clientY);
   aim.x = p.x;
   aim.y = p.y;
   const shot = S.pullShot(aim.x0, aim.y0, aim.x, aim.y, CONFIG);
@@ -339,6 +342,7 @@ document.addEventListener('visibilitychange', () => {
     redraw();
   }
 });
+addEventListener('pagehide', () => { aim = null; frames.drop(); });
 addEventListener('pageshow', () => { aim = null; redraw(); });
 
 // Read-only hook for tests/check.py; the game never reads it.
@@ -346,7 +350,7 @@ Object.defineProperty(window, '__pool', {
   value: Object.freeze({
     snapshot: () => ({
       config: { ...CONFIG },
-      geo: { W: LOGICAL_WIDTH, H: screen.H, safe: { ...screen.safe }, scale: screen.scale },
+      geo: { W: LOGICAL_WIDTH, H: screen.size().h, safe: { ...screen.size().safe }, scale: screen.size().k },
       table: table ? JSON.parse(JSON.stringify(table)) : null,
       balls: world ? world.balls.map((b) => ({ ...b })) : [],
       moving: world ? S.anyMoving(world) : false,
@@ -360,7 +364,8 @@ Object.defineProperty(window, '__pool', {
     toClient: (x, y) => {
       const r = canvas.getBoundingClientRect();
       const dpr = canvas.width / r.width;
-      return { x: r.left + (x * screen.scale + screen.ox) / dpr, y: r.top + (y * screen.scale + screen.oy) / dpr };
+      const s = screen.size();
+      return { x: r.left + (x * s.k + s.x) / dpr, y: r.top + (y * s.k + s.y) / dpr };
     },
   }),
 });

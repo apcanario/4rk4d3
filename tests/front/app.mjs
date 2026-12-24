@@ -134,7 +134,7 @@ export async function open(b, url, { page: path = '', screen = 'small', seed = 1
     reload: async () => { out.push('-- reload'); await flush(); await page.reload({ waitUntil: 'load' }); await until(page, () => !history.state); await ready(); },
     close: async () => { await flush(); await context.close(); },
   };
-  const ready = async () => { await until(page, () => { const c = document.getElementById('screen'); return !!c && c.width !== 300 && !!window.__still && (!!window.__bricks || !!window.__pool || window.__still.waiting() > 0); }); await arrived(); };
+  const ready = async () => { await until(page, () => { const c = document.getElementById('screen'); return !!c && c.width !== 300 && !!window.__still && (!!window.__bricks || !!window.__pool || window.__still.waiting() > 0 || !!c.dataset.hits); }); await arrived(); };
   await page.goto(url + path, { waitUntil: 'load' });
   await ready();
   if (hz !== 60) await r.rate(hz);

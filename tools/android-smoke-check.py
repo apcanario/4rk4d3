@@ -16,6 +16,7 @@ from PIL import Image, ImageChops, ImageStat
 
 OUT = pathlib.Path(sys.argv[1])
 PKG = "io.github.apcanario.rlx"
+SAND, CORAL = "#FFE6D2", "#F05A68"  # shared/tokens.values.js, light: the table of Pool, the frames of the hub's cards
 FAILS = []
 
 
@@ -41,10 +42,16 @@ def near(c, hexc, tol=8):
     return all(abs(x - y) <= tol for x, y in zip(c, t))
 
 
+def share(i, hexc):
+    """The share of the screen that has this colour, 0..1."""
+    small = i.resize((i.width // 8, i.height // 8), Image.NEAREST)
+    return sum(n for n, c in small.getcolors(1 << 20) or [] if near(c, hexc, 4)) / (small.width * small.height)
+
+
 import base64
 import io
 
-for name in ("1-hub", "2-stack", "3-stack-dropped", "4-hub-after-back", "5-bricks", "6-hub-after-back", "7-after-second-back"):
+for name in ("1-hub", "2-pool", "3-pool-shot", "4-hub-after-back", "5-bricks", "6-hub-after-back", "7-after-second-back"):
     try:
         small = Image.open(OUT / f"{name}.png").convert("RGB").resize((135, 300), Image.NEAREST)
         buf = io.BytesIO()
@@ -72,15 +79,22 @@ print(f"screen {w}x{h}")
 top = hub.getpixel((w // 4, int(h * 0.06)))
 check(near(top, "#FFF7EC"), f"the hub is drawn: sky-top near the top of the screen ({'#%02X%02X%02X' % top})")
 colours = hub.resize((w // 8, h // 8), Image.NEAREST).getcolors(1 << 20) or []
-check(any(near(c, "#F05A68", 4) for _, c in colours), "the hub shows the coral card frames")
+check(any(near(c, CORAL, 4) for _, c in colours), "the hub shows the coral card frames")
 
-stack, back1, bricks, back2 = img("2-stack"), img("4-hub-after-back"), img("5-bricks"), img("6-hub-after-back")
-d_stack, d_back1, d_bricks, d_back2 = diff(hub, stack), diff(hub, back1), diff(hub, bricks), diff(hub, back2)
-print(f"differences from the hub: stack {d_stack:.1f}, after back {d_back1:.1f}, bricks {d_bricks:.1f}, after back {d_back2:.1f}")
-check(d_stack > 15, "a tap on the Stack card opens Stack full screen (the screen changes)")
-check(d_back1 < 4, "one back from Stack returns to the hub")
-check(d_bricks > 15, "a tap on the Bricks card opens Bricks")
-check(d_back2 < 4, "one back from Bricks returns to the hub")
+pool, shot, back1, bricks, back2 = img("2-pool"), img("3-pool-shot"), img("4-hub-after-back"), img("5-bricks"), img("6-hub-after-back")
+d_pool, d_shot, d_back1, d_bricks, d_back2 = diff(hub, pool), diff(pool, shot), diff(hub, back1), diff(hub, bricks), diff(hub, back2)
+print(f"differences from the hub: pool {d_pool:.1f}, after back {d_back1:.1f}, bricks {d_bricks:.1f}, after back {d_back2:.1f}; of the table after the shot {d_shot:.2f}")
+# The hub is alive (clouds, a boat, the swell under the cards), so two pictures of it differ by about 7: the card frames say it is the hub.
+coral = [share(i, CORAL) for i in (hub, pool, back1, bricks, back2)]
+print("share of the screen in the coral of the card frames: hub {:.1%}, pool {:.1%}, after back {:.1%}, bricks {:.1%}, after back {:.1%}".format(*coral))
+is_hub = [c > 0.7 * coral[0] > 0 for c in coral]
+sand = [share(i, SAND) for i in (hub, pool, bricks)]
+print("share of the screen in the sand colour: hub {:.0%}, pool {:.0%}, bricks {:.0%}".format(*sand))
+check(d_pool > 15 and sand[1] > 0.5 and not is_hub[1], "a tap on the Pool card opens Pool full screen (the table's sand)")
+check(d_shot > 0.2, "a pull shoots: the balls lie differently")
+check(d_back1 < 12 and is_hub[2], "one back from Pool returns to the hub")
+check(d_bricks > 15 and sand[2] < 0.1 and not is_hub[3], "a tap on the Bricks card opens Bricks (and not Pool)")
+check(d_back2 < 12 and is_hub[4], "one back from Bricks returns to the hub")
 
 act = (OUT / "activity.txt").read_text().splitlines()
 print("\n".join(act))
@@ -103,6 +117,7 @@ print(f"app pid {pid}, {len(app_lines)} log lines from it")
 for line in [l for l in log.splitlines() if " RLX" in l or "RLX  " in l][:12]:
     print("LOG " + line)
 print(f"{len(console)} console lines from the pages")
+check(any("release: page ready" in line for line in console), "the hub says that it is drawn (release: page ready)")
 check(not errors, f"no page errors in the console {errors[:5]}")
 check(not neterr, f"no network errors {neterr[:5]}")
 crash = [line for line in log.splitlines() if "FATAL EXCEPTION" in line or ("AndroidRuntime" in line and " E " in line)]

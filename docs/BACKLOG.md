@@ -164,11 +164,9 @@ Paste: names ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
 You see: four new ANDROID_ names in the list
 Minutes: 5
 
-## Ready
+### 29-the-strip-above-and-under-the-picture-is-a-few-p · The strip above and under the picture is a few pixels to the side (S · waits for toolkit: pixelStage draws the top and bottom strips over the width of the picture, from its x, and then the corners)
 
-### 21-release-page-ready-line · The release check needs the line: release: page ready (S)
-
-The check `release-smoke` of a release pull request fails unless the app says `console.log('release: page ready')` when the hub is first drawn (toolkit `release/README.md`). Put it in `hub/main.js` (the hub's script since RLX-1), bump `sw.js` VERSION. No release pull request passes before this.
+Known fault 9 of tests/front/README.md. In pixelStage (stage.js) the first and last row are drawn from 0 over W; they must be drawn from x over w * k. Then the record of the front is made again.
 
 ## Inbox
 
@@ -179,6 +177,18 @@ Play listing: `docs/play/` screenshots and listing text name five games and are 
 Section: Proposed
 
 ## Done
+
+### 28-what-the-fresh-player-found-the-hub-went-deaf-an · What the fresh player found: the hub went deaf, and five smaller faults (M · closed 2026-12-24)
+
+Six faults of touch, aim and update. Entry in docs/CHANGELOG.md, 2026-12-24, row RLX-3.
+
+### 27-the-hub-asks-for-60-frames-in-a-second-behind-an · The hub asks for 60 frames in a second behind an open game (S · closed 2026-12-24)
+
+Known fault 1 of tests/front/README.md: a phone wakes for each. Entry in docs/CHANGELOG.md.
+
+### 26-the-emulator-walk-taps-a-card-that-version-2-too · The emulator walk taps a card that version 2 took out (S · closed 2026-12-24)
+
+Repair the taps and the judge, and try them without a phone. Entry in docs/CHANGELOG.md.
 
 ### 25-rlx-2-gate-paths-and-case-folder · The gate paths for engines/, and the approved case folder (restructure row RLX-2) (S)
 
@@ -204,6 +214,10 @@ You see: the script ends with no error
 Minutes: 3
 
 Done 2026-12-23: the ruleset `guard-main` is active on `main` (read from the GitHub API). A pull request, `gate` and `guard` are required. No direct push was tried.
+
+### 21-release-page-ready-line · The release check needs the line: release: page ready (S · closed 2026-12-24)
+
+The check `release-smoke` of a release pull request fails unless the app says `console.log('release: page ready')` when the hub is first drawn (toolkit `release/README.md`). Put it in `hub/main.js` (the hub's script since RLX-1), bump `sw.js` VERSION. No release pull request passes before this.
 
 ### 09-bug-hub-life-js-throws-when-the-first-frame-time · Bug: hub/life.js throws when the first frame time is earlier (S)
 

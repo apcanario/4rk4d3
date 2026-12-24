@@ -1,5 +1,7 @@
 # The parts of rlx that are its own: a map for the next session
 
+Row RLX-3, 2026-12-24: the pixel stage, the frames and the vibration of the Android app are in the toolkit now, and rlx uses them. Lines and files below are of before that.
+
 2026-12-24, row RLX-1. A map only: nothing here is moved. File and line are of the commit that brings this file. "Toolkit" is `apcanario/toolkit` at `10a9068`. Size: S is under an hour, M is one session, L is more.
 
 | Part | Where | Behaviour (another app could use it) | Look and data (stay in rlx) | Verdict | Size |

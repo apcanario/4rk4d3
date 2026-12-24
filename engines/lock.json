@@ -1,10 +1,11 @@
 {
   "repo": "apcanario/toolkit",
   "path": "engines",
-  "commit": "10a90682a304d4afcc79332aa9f5776b09f9de2b",
+  "commit": "ea899ada5eedfcd25eabf8a51f95ebad1b4e77c6",
   "files": {
-    "haptics.js": "f0d308dad61acef71c73e0e8c0f610dbe96ace8c6523c80c297fa45efbfc2181",
+    "haptics.js": "ca24d886bc900e884403dc5b447230298e15c4558d4e665664ba553604c6c444",
+    "haptics-native.js": "ea609728729f5ba39cb99a3efa6881c7f888b37a045aacfb6acf6bd7081b7cd9",
     "random.js": "3c8560b0b21916527965d204ef01eb06a7a7620f3c9eb3ad3dd9522603cb106d",
-    "stage.js": "c40ccb17906028f42e4b193807f97d9c2efbdb6c05b23338d48de9b14d58efbb"
+    "stage.js": "6da83c50f1043559be7a3f57e2e511fdf4263b7785cc41ca7f4265547d4be4b3"
   }
 }

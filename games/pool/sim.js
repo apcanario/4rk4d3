@@ -278,7 +278,8 @@ export function aimPath(world, dx, dy) {
     const C = fx * fx + fy * fy - 4 * R * R;
     const disc = B * B - C;
     if (disc < 0) continue;
-    const t = -B - Math.sqrt(disc);
+    const gap = -B - Math.sqrt(disc);
+    const t = B < 0 && gap > -1e-6 ? Math.max(0, gap) : gap; // a ball that touches the cue ball can read a hair below 0
     if (t >= 0 && t < best) { best = t; hit = 'ball'; struck = b; }
   }
   const x = cue.x + ux * best;

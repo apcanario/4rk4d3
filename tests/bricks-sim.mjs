@@ -482,7 +482,7 @@ const PX = await import('../shared/pixel.js');
     check(PX.INPUT.thumbTravel === 0.28 && Math.abs(q.paddleX - (135 - P.PADDLE_W)) < 1e-9,
       `[${cssW} CSS px] a drag across 28 percent of the screen width moves the paddle exactly end to end (sensitivity ${sens.toFixed(3)})`);
   }
-  check(/thumbSensitivity\(geo\.W - P\.PADDLE_W, canvas\.width \/ s\.scale\)/.test(code), 'bricks.js sets the drag sensitivity from the shared thumb travel');
+  check(/thumbSensitivity\(geo\.W - P\.PADDLE_W, canvas\.width \/ s\.k\)/.test(code), 'bricks.js sets the drag sensitivity from the shared thumb travel');
 }
 const RAMP_S = S.SESSION.rampMin * 60;
 const END_S = RAMP_S + S.SESSION.slowdownMin * 60; // minute 12

@@ -285,6 +285,21 @@ function randomShot(w, r) {
     && Math.abs(b.dx / b.len + 30 / Math.hypot(30, 40)) < 1e-9, 'the shot goes opposite to the pull, and past the cap the direction keeps following the thumb');
 }
 
+/* ---------- the guide at a ball that touches the cue ball ---------- */
+
+{
+  let wrong = 0;
+  for (let i = 0; i < 360; i++) {
+    const w = world(), a = (i / 180) * Math.PI, [cue, b] = w.balls;
+    for (const x of w.balls.slice(2)) x.potted = true;
+    Object.assign(cue, { x: 60, y: 120 });
+    Object.assign(b, { x: 60 + Math.cos(a) * (2 * R - 1e-14), y: 120 + Math.sin(a) * (2 * R - 1e-14) });
+    const to = S.aimPath(w, Math.cos(a + 0.5), Math.sin(a + 0.5)), away = S.aimPath(w, -Math.cos(a), -Math.sin(a));
+    if (to.ball !== b.id || to.t > 1e-6 || away.ball !== null) wrong++;
+  }
+  check(wrong === 0, `the guide stops at a ball that touches the cue ball, and not at one behind it (${wrong} of 360 wrong)`);
+}
+
 /* ---------- 9. determinism ---------- */
 
 {
