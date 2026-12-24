@@ -23,6 +23,7 @@ const FILES = [
   './engines/haptics-native.js',
   './engines/random.js',
   './engines/stage.js',
+  './engines/LICENSE',
   './hub/main.js',
   './hub/cards.js',
   './hub/life.js',
