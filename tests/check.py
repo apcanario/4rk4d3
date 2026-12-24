@@ -2190,6 +2190,129 @@ def run_activation(browser, base):
     ctx.close()
 
 
+def run_touches(browser, base):
+    """Real touches that the browser itself makes into pointer events: a finger that is down during back, a second
+    finger on the hub, a finger that is there before the game, a pull while the new rack is on its way."""
+    tag = "touches 360x800"
+    ctx = new_context(browser, 360, 800)
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base)
+    at = hits(page)
+    cdp = ctx.new_cdp_session(page)
+    touch = lambda kind, *points: cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"id": i, "x": x, "y": y} for i, x, y in points]})
+    shown = lambda: page.evaluate("document.body.dataset.game || null")
+    frames = lambda: page.evaluate("document.querySelectorAll('iframe').length")
+    ready = {"bricks": "document.querySelector('iframe').contentWindow.__bricks", "pool": "document.querySelector('iframe').contentWindow.__pool"}
+
+    def tap(card):
+        touch("touchStart", (0, at[card]["x"], at[card]["y"]))
+        page.wait_for_function(f"document.querySelector('iframe') && document.querySelector('iframe').contentDocument.readyState === 'complete' && {ready[card]}")
+        touch("touchEnd")
+        page.wait_for_timeout(60)
+        return shown()
+
+    for card in GAMES:
+        opened = tap(card)
+        touch("touchStart", (0, 180, 500))
+        page.wait_for_timeout(600)
+        page.evaluate("history.back()")
+        page.wait_for_timeout(200)
+        n = page.evaluate("window.__still = document.querySelector('iframe') && document.querySelector('iframe').contentWindow, window.__still ? window.__still.__raf : -1")
+        page.wait_for_timeout(300)
+        rests = page.evaluate("window.__still ? window.__still.__raf : -1") == n
+        hidden = shown() is None and page.evaluate("[...document.querySelectorAll('iframe')].every((f) => getComputedStyle(f).opacity === '0')")
+        touch("touchEnd")
+        page.wait_for_timeout(60)
+        left = frames()
+        touch("touchStart", (0, at[card]["x"], at[card]["y"]))
+        page.wait_for_timeout(400)
+        touch("touchEnd")
+        page.wait_for_timeout(60)
+        again = shown()
+        check(opened == card and hidden and rests and left == 0 and again == card,
+              f"[{tag}] {card}: back with a finger still down: the hub shows, the game rests (frames stand still: {rests}), it goes with the finger ({left} left), and the next tap opens ({again})")
+        if again:
+            page.evaluate("history.back()")
+            page.wait_for_timeout(100)
+    # another finger that lifts, or a second card, does not take the tap away
+    b, p = at["bricks"], at["pool"]
+    touch("touchStart", (1, 8, 500))
+    touch("touchStart", (1, 8, 500), (0, b["x"], b["y"]))
+    page.wait_for_timeout(300)
+    touch("touchEnd", (1, 8, 500))  # touchEnd names the finger that lifts
+    page.wait_for_timeout(50)
+    touch("touchEnd")
+    page.wait_for_timeout(60)
+    one = shown()
+    if one:
+        page.evaluate("history.back()")
+        page.wait_for_timeout(100)
+    touch("touchStart", (0, b["x"], b["y"]))
+    touch("touchStart", (0, b["x"], b["y"]), (1, p["x"], p["y"]))
+    page.wait_for_timeout(300)
+    touch("touchEnd", (1, p["x"], p["y"]))
+    page.wait_for_timeout(50)
+    touch("touchEnd")
+    page.wait_for_timeout(60)
+    check(one == "bricks" and shown() == "bricks" and frames() == 1, f"[{tag}] the first finger on a card opens it: an edge finger that lifts ({one}) and a finger on the other card ({shown()}) change nothing")
+    page.evaluate("history.back()")
+    page.wait_for_timeout(100)
+    ctx.close()
+
+    # a finger that is down before the game can hear it
+    for card, look in (("bricks", "window.__bricks.snapshot().fingers === 1"), ("pool", "window.__pool.snapshot().aiming")):
+        ctx = new_context(browser, 360, 800)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        held = []
+        page.route(f"**/{card}.js", lambda route: held.append(route))
+        page.goto(f"{base}games/{card}/index.html", wait_until="commit")
+        while not held:
+            page.wait_for_timeout(20)
+        page.wait_for_timeout(100)
+        cdp = ctx.new_cdp_session(page)
+        touch("touchStart", (0, 180, 500))
+        page.wait_for_timeout(50)
+        held[0].continue_()
+        page.wait_for_function(GAME_READY[card])
+        for i in range(1, 6):
+            touch("touchMove", (0, 180 + i, 500 + i * 10))
+            page.wait_for_timeout(20)
+        heard = page.evaluate(look)
+        touch("touchEnd")
+        check(heard, f"[{tag}] {card}: a finger that was down before the game could hear it plays with its first move")
+        ctx.close()
+
+    # Pool: the last ball is in, the new rack is on its way: a pull is no shot
+    ctx = new_context(browser, 360, 800)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    sim = (ROOT / "games" / "pool" / "sim.js").read_text()
+    one_ball = "  for (const b of world.balls.slice(2)) b.potted = true;\n  Object.assign(world.balls[1], { x: world.table.pockets[0].x + 14, y: world.table.pockets[0].y + 14, vx: -60, vy: -60 });\n"
+    mark = "  world.cueAt = -1;\n  world.rackAt = -1;\n"
+    assert sim.count(mark) == 1
+    page.route("**/sim.js", lambda route: route.fulfill(content_type="text/javascript", body=sim.replace(mark, "  if (!world.t) {\n" + one_ball + "  }\n" + mark)))
+    page.goto(f"{base}games/pool/index.html")
+    page.wait_for_function(GAME_READY["pool"])
+    page.evaluate("dispatchEvent(new Event('pageshow'))")  # the ball rolls from the start: ask for the first frame
+    page.wait_for_function("window.__pool.snapshot().rackAt >= 0", polling=10)
+    cdp = ctx.new_cdp_session(page)
+    touch("touchStart", (0, 180, 500))
+    touch("touchMove", (0, 180, 560))
+    waits = page.evaluate("(() => { const s = window.__pool.snapshot(); return [s.rackAt >= 0, s.aiming]; })()")
+    touch("touchEnd")
+    page.wait_for_function("window.__pool.snapshot().rackAt < 0")
+    touch("touchStart", (0, 180, 500))
+    touch("touchMove", (0, 180, 560))
+    after = page.evaluate("window.__pool.snapshot().aiming")
+    touch("touchEnd")
+    check(waits == [True, False] and after, f"[{tag}] pool: no pull while the new rack is on its way {waits}, and one after it ({after})")
+    ctx.close()
+    check(not errors, f"[{tag}] no page errors {errors}")
+
+
 def run_version_bump(browser):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="rlx-bump-"))
     site = tmp / "site"
@@ -2235,6 +2358,34 @@ def run_version_bump(browser):
     page.reload()
     page.wait_for_timeout(300)
     check(page.title() == "rlx new", f"and the next load serves it too ({page.title()})")
+    # A new version that arrives while a game is open does not take the game away: the hub loads again after it.
+    sw.write_text(sw.read_text().replace(f"const VERSION = '{nxt}';", "const VERSION = 'rlx-v9999';"))
+    hub.write_text(hub.read_text().replace("<title>rlx new</title>", "<title>rlx newer</title>"))
+    pool = hits(page)["pool"]
+    page.touchscreen.tap(pool["x"], pool["y"])
+    page.wait_for_function("document.body.dataset.game === 'pool'")
+    page.evaluate("navigator.serviceWorker.getRegistration().then((r) => r.update()).then(() => true)")
+    deadline = time.time() + 10
+    keys = None
+    while keys != ["rlx-v9999"] and time.time() < deadline:
+        page.wait_for_timeout(100)
+        try:
+            keys = page.evaluate("caches.keys()")
+        except Exception:
+            keys = None  # the page loads again: the check below says so
+    page.wait_for_timeout(700)
+    kept = page.evaluate("[document.body.dataset.game || null, document.title, document.querySelectorAll('iframe').length]")
+    if kept[0]:
+        page.evaluate("history.back()")
+    deadline = time.time() + 10
+    title = ""
+    while title != "rlx newer" and time.time() < deadline:
+        page.wait_for_timeout(100)
+        try:
+            title = page.title()
+        except Exception:
+            title = ""
+    check(kept == ["pool", "rlx new", 1] and title == "rlx newer", f"a new version leaves an open game alone {kept}; after back the hub is the new one ({title})")
     ctx.close()
     httpd.shutdown()
 
@@ -2368,7 +2519,7 @@ def main():
                          ("pool", run_pool), ("hub-life", run_hub_life), ("hub-first-frame", run_hub_first_frame), ("contrast-hub", run_contrast_hub), ("contrast-pages", run_contrast_pages),
                          ("theme", run_theme), ("theme-play", run_theme_play), ("contrast-hub-dark", lambda b, u: run_contrast_hub(b, u, "dark")),
                          ("contrast-pages-dark", lambda b, u: run_contrast_pages(b, u, "dark")),
-                         ("activation", run_activation)):
+                         ("activation", run_activation), ("touches", run_touches)):
             if want(name):
                 fn(browser, base)
         if want("version-bump"):

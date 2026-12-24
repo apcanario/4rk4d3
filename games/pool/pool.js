@@ -48,7 +48,7 @@ export const CONFIG = Object.freeze({
 });
 
 import { LOGICAL_WIDTH, COLORS, BRICK_ROWS, mix, highlight, line, tokens, onThemeChange } from '../../shared/tokens.js';
-import { createScreen, initPage, atSideEdge, reducedMotion } from '../../shared/pixel.js';
+import { createScreen, initPage, atSideEdge, lateFinger, reducedMotion } from '../../shared/pixel.js';
 import { stage } from '../../engines/stage.js';
 import { tick } from '../../shared/haptics.js';
 import { rng } from '../../engines/random.js';
@@ -284,16 +284,19 @@ function redraw() {
 const screen = createScreen(canvas, draw);
 const frames = stage(canvas, { draw: (_, now) => { if (frame(now)) frames.poke(); } }); // after createScreen, which must be the first to open the canvas
 
-canvas.addEventListener('pointerdown', (e) => {
+/** @param {PointerEvent} e */
+function down(e) {
   e.preventDefault();
   if (aim || !world || atSideEdge(e)) return;
   const cue = world.balls[0];
-  if (cue.potted || S.anyMoving(world)) return; // a touch while any ball moves is ignored
+  if (cue.potted || world.rackAt >= 0 || S.anyMoving(world)) return; // a touch while any ball moves, or before a new rack, is ignored
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
   const p = screen.at(e.clientX, e.clientY);
   aim = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y };
   redraw();
-});
+}
+canvas.addEventListener('pointerdown', down);
+lateFinger(canvas, down);
 
 canvas.addEventListener('pointermove', (e) => {
   if (!aim || e.pointerId !== aim.id) return;
@@ -339,6 +342,7 @@ document.addEventListener('visibilitychange', () => {
     redraw();
   }
 });
+addEventListener('pagehide', () => { aim = null; frames.drop(); });
 addEventListener('pageshow', () => { aim = null; redraw(); });
 
 // Read-only hook for tests/check.py; the game never reads it.

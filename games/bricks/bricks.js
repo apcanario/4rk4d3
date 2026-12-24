@@ -26,7 +26,7 @@ export const CONFIG = Object.freeze({
 
 import { COLORS, BRICK_ROWS, SEA_BANDS, highlight, edge, onThemeChange } from '../../shared/tokens.js';
 import {
-  createScreen, drawScene, initPage, pixelBody, SEA_HEIGHT, reducedMotion, atSideEdge, thumbSensitivity,
+  createScreen, drawScene, initPage, pixelBody, SEA_HEIGHT, reducedMotion, atSideEdge, lateFinger, thumbSensitivity,
 } from '../../shared/pixel.js';
 import { stage } from '../../engines/stage.js';
 import { tick } from '../../shared/haptics.js';
@@ -293,7 +293,8 @@ function pause() {
 const screen = createScreen(canvas, draw);
 const frames = stage(canvas, { draw: (_, now) => { if (frame(now)) frames.poke(); } }); // after createScreen, which must be the first to open the canvas
 
-canvas.addEventListener('pointerdown', (e) => {
+/** @param {PointerEvent} e */
+function down(e) {
   e.preventDefault();
   if (!rects || !game || atSideEdge(e)) return; // an edge swipe is the back gesture: it moves nothing
   const p = screen.at(e.clientX, e.clientY);
@@ -305,7 +306,9 @@ canvas.addEventListener('pointerdown', (e) => {
     resumeAt = performance.now() + CONFIG.resumeDelayMs;
     redraw();
   }
-});
+}
+canvas.addEventListener('pointerdown', down);
+lateFinger(canvas, down);
 
 canvas.addEventListener('pointermove', (e) => {
   if (!pointers.has(e.pointerId)) return;

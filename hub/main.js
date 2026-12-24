@@ -11,7 +11,8 @@ initPage();
 // windows onto the games side by side over the sunset scene. No text of any kind.
 
 const clock = sessionClock(); // the one session clock: the hub holds it, the games it opens share it
-let pressed = null;
+let pressed = null; // the card under the finger
+let finger = null; // the one finger that pressed it: another one opens and stops nothing
 let grid = null;
 let said = false;
 
@@ -63,7 +64,7 @@ onThemeChange(() => requestAnimationFrame(() => screen.render()));
 // Android back gesture returns here. Going back removes the frame: the next
 // opening is a fresh game. The page itself never leaves the hub, so the
 // session clock lives on in memory across games.
-let game = null; // { el, id, shown }
+let game = null; // { el, id, shown, touches: the fingers that are down in the game }
 
 function prepare(t) {
   discard();
@@ -72,7 +73,15 @@ function prepare(t) {
   el.title = t.name;
   el.src = t.href;
   document.body.appendChild(el);
-  game = { el, id: t.id, shown: false };
+  const g = { el, id: t.id, shown: false, touches: 0 };
+  game = g;
+  el.addEventListener('load', () => {
+    const count = (e) => {
+      g.touches = e.touches.length;
+      if (game !== g && !g.touches) el.remove(); // it was left with a finger down: see discard()
+    };
+    for (const type of ['touchstart', 'touchend', 'touchcancel']) el.contentWindow.addEventListener(type, count, { capture: true, passive: true });
+  });
 }
 
 function show() {
@@ -83,11 +92,15 @@ function show() {
   history.pushState({ rlx: game.id }, '');
 }
 
+/** The game goes. With a finger still down in it, it stops and is not seen, and its frame goes when that finger lifts: Chromium gives the page no pointer events any more when a frame is taken away under a touch. */
 function discard() {
   if (!game) return;
-  game.el.remove();
+  const { el, touches } = game;
   game = null;
   delete document.body.dataset.game;
+  if (!touches) { el.remove(); return; }
+  el.classList.remove('shown');
+  el.contentWindow.dispatchEvent(new Event('pagehide'));
 }
 
 addEventListener('popstate', () => {
@@ -109,10 +122,11 @@ function targetAt(e) {
 
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  if (game && game.shown) return;
+  if (pressed || (game && game.shown)) return;
   if (atSideEdge(e)) return; // the back gesture's band: a touch that begins here opens nothing
   pressed = targetAt(e);
   if (pressed) {
+    finger = e.pointerId;
     prepare(CARDS.find((c) => c.id === pressed));
     screen.render();
   }
@@ -120,6 +134,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
 canvas.addEventListener('pointerup', (e) => {
   e.preventDefault();
+  if (pressed && e.pointerId !== finger) return;
   const hit = targetAt(e);
   const was = pressed;
   pressed = null;
@@ -128,8 +143,9 @@ canvas.addEventListener('pointerup', (e) => {
   screen.render();
 });
 
-const release = () => {
-  if (pressed) {
+/** @param {PointerEvent} [e] */
+const release = (e) => {
+  if (pressed && (!e || e.pointerId === finger)) {
     pressed = null;
     if (game && !game.shown) discard();
     screen.render();
@@ -155,4 +171,4 @@ function wake() {
 }
 wake();
 still.addEventListener('change', () => { tm = 0; wake(); screen.render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) screen.render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) release(); else screen.render(); });

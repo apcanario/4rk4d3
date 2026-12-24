@@ -14,8 +14,10 @@ Named, not repaired. The record holds them, so a repair is a change that the che
 
 1. Repaired on 2026-12-24 (row 27): the hub asked for 60 frames in a second also behind an open game, and with reduced motion.
 2. The hub is meant to draw 20 frames in a second. A frame that comes 0.1 ms early is left out, so a real screen near 60 Hz gives fewer: 15 at 60.2 Hz.
-3. Two fingers on two cards: the game of the second finger opens, and the first card lets go with no sign (run `hub: the edges, the sky, two fingers`).
+3. Repaired on 2026-12-24 (row 28): with two fingers on two cards, the game of the second finger opened. The first finger wins now.
 4. After another app was in front, a finger that is still down moves nothing in Bricks until it lifts (run `bricks: behind another app`).
 5. A turn of the phone during a shot in Pool gives a fresh rack, and the shot is lost (run `pool: the phone is turned`).
 6. With no network, a wrong address inside a folder (`/not/there.html`) gives an empty page: the hub is served there, and its files are looked for in the wrong folder (run `offline`).
 7. A vibration that the browser refuses still counts for the 40 ms, so the next one can be left out (run `vibration: refused`).
+8. An edge of the screen (a camera, a bar) that the phone reports only after the page has loaded is heard at the next new size of the canvas, not at once. Seen in an emulation, not on a phone. The engine can hear it, but in Pool a new edge means a fresh rack.
+9. Pool: what is left over above and under the picture (1 to 3 pixels of the screen on some sizes) is stretched over the whole width, so a pocket goes on there a few pixels to the side. It is in the engine `stage` (row 29).

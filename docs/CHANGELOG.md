@@ -17,8 +17,20 @@ Models that ran: one cloud session and one fresh player (not named here: no mode
 - **`tests/android-smoke.mjs`**, new, a part of `tests/all.sh`: the real script and the real judge on a stand-in phone (a small `adb` over Chromium). Two right walks pass (the key, the gesture; scale 7 and 8), three faults are found.
 - **The ready line** (row 21): `hub/main.js` says `release: page ready` once, when the hub is first drawn.
 - **The hub rests** (row 27, known fault 1 of `tests/front/README.md`): behind an open game and with reduced motion it asked for 60 frames in a second and drew none. Now it asks for none. The record of the front is made again from this branch: two lines differ, "frames asked for in one second" from 60 to 0, in the runs `hub: opens a game, back, the other, back` and `hub: reduced motion, off and on`. No picture and no vibration differs.
+- **A fresh player** that had not built it played both games by touch emulation: Bricks about 1,340 hours and Pool about 350 hours of the game's own time (505,600 shots), about 1,500 real touches, 270 pictures at the ratios 2, 2.625 and 3. No ball was ever stuck. Each pixel of the picture is an even square; one strip at the edge is not (below). It found faults that `main` had too. Repaired (row 28):
+  - **The hub did not hear a tap any more** when a person went back with a finger still down in a game: Chromium gives a page no pointer events after a frame is taken away under a touch. Only a new load helped. Now the game stops and is hidden, and its frame goes when the finger lifts.
+  - Another finger that lifted took the tap on a card away, and a second finger on the other card won. The first finger counts now.
+  - A finger that was down before the game could hear it (a slow phone) did nothing until it lifted. Its first move is its touch now (`lateFinger`, `shared/pixel.js`).
+  - Pool: a shot in the 0.9 s before a new rack was wiped by the rack. A pull there is no pull now.
+  - Pool: the line of aim went through a ball that touches the cue ball (70 of 505,600 shots). The shot was right.
+  - A new version loaded the page again and took an open game away. It waits until the person is back at the hub.
+- Tests of these with real touches: `tests/check.py`, parts `touches` and `version-bump`, and one in `tests/pool-sim.mjs`. Each fails without its repair.
+- The record of the front, made again after that: `hub: the edges, the sky, two fingers` (the first finger wins) and one picture of `pool: behind another app` (a page that is left lets go of the pull) differ, and no other run.
+- Found, not repaired: known faults 8 and 9 of `tests/front/README.md`. Number 9 is in the toolkit's file, which is never edited here (row 29).
 
-Not verified: a phone, an emulator, the Android build (no Android SDK here, and the network refuses its host).
+Ruling: the first finger on a card wins, as in both games (cost if wrong: one line in `hub/main.js`). Ruling: a pull before a new rack is ignored, as one while a ball moves (cost if wrong: one condition in `games/pool/pool.js`). No play value of Pool changed.
+
+Not verified: a phone, an emulator, the Android build (no Android SDK here, and the network refuses its host); if the back gesture of a real phone takes the finger away first.
 
 ## 2026-12-24: the gate paths for `engines/`, and the approved case folder (restructure run, row RLX-2)
 

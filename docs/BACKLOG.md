@@ -164,6 +164,10 @@ Paste: names ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
 You see: four new ANDROID_ names in the list
 Minutes: 5
 
+### 29-the-strip-above-and-under-the-picture-is-a-few-p · The strip above and under the picture is a few pixels to the side (S · waits for toolkit: pixelStage draws the top and bottom strips over the width of the picture, from its x, and then the corners)
+
+Known fault 9 of tests/front/README.md. In pixelStage (stage.js) the first and last row are drawn from 0 over W; they must be drawn from x over w * k. Then the record of the front is made again.
+
 ## Inbox
 
 ### 18-play-listing-docs-play-screenshots-and-listing-t · Play listing: docs/play/ screenshots and listing text name five
@@ -173,6 +177,10 @@ Play listing: `docs/play/` screenshots and listing text name five games and are 
 Section: Proposed
 
 ## Done
+
+### 28-what-the-fresh-player-found-the-hub-went-deaf-an · What the fresh player found: the hub went deaf, and five smaller faults (M · closed 2026-12-24)
+
+Six faults of touch, aim and update. Entry in docs/CHANGELOG.md, 2026-12-24, row RLX-3.
 
 ### 27-the-hub-asks-for-60-frames-in-a-second-behind-an · The hub asks for 60 frames in a second behind an open game (S · closed 2026-12-24)
 

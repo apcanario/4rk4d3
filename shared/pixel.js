@@ -24,6 +24,20 @@ export function atSideEdge(e) {
 }
 
 /**
+ * A finger that came down before the page could hear it (a slow phone, a quick thumb): its first move counts as its touch.
+ * Only for the first finger of the page: after that an unheard finger is one that the game left out on purpose. Call it before the game listens.
+ */
+export function lateFinger(canvas, down) {
+  let heard = false;
+  canvas.addEventListener('pointerdown', () => { heard = true; });
+  canvas.addEventListener('pointermove', (e) => {
+    if (heard || !e.buttons) return; // no button: a mouse that only passes
+    heard = true;
+    down(e);
+  });
+}
+
+/**
  * The drag sensitivity that carries a thing across `travel` logical px for a
  * thumb movement of INPUT.thumbTravel of the screen width (screenW, in the
  * same logical px the finger is measured in).
@@ -373,7 +387,9 @@ export function initPage() {
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (again) return;
         again = true;
-        location.reload();
+        if (window.top !== window) return; // a game in the hub's frame: the hub does it
+        if (document.body.dataset.game) addEventListener('popstate', () => location.reload()); // a game is open: it is not taken away, the hub loads again after it
+        else location.reload();
       });
     }
   }
