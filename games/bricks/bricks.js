@@ -44,7 +44,7 @@ const TRAIL = 3;
 const TRAIL_SPACING = 4; // px of travel between trail squares
 const SPLASH = ['#.....#', '.#.#.#.', '..###..'];
 
-const canvas = document.getElementById('screen');
+const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('screen'));
 let game = null;
 let rects = null;
 let layoutKey = '';

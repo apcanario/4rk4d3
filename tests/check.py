@@ -48,7 +48,7 @@ SHIPPED_EXCLUDE = {"docs", "tools", "tests", ".git", "README.md", ".gitignore", 
                    "package.json", "media.toml", "media.lock",  # the shared media kit's scripts, config and hashes; not shipped
                    # The shared pipeline (apcanario/toolkit): guard and release scripts, board, the gate's Python
                    # packages, template files, the gate's local ledger, the Play listing and notes of a release; not shipped.
-                   "node_modules", "package-lock.json",  # packages of the checks (npm run front), for a developer and CI only; not shipped
+                   "node_modules", "package-lock.json", "tsconfig.check.json",  # packages of the checks (npm run front), for a developer and CI only; not shipped
                    "scripts", "backlog", "marketing", "requirements.txt", ".copier-answers.yml", ".gate", "fastlane", ".gitleaksignore", ".gitleaks.toml"}
 FAILS = []
 
@@ -635,7 +635,7 @@ def static_checks():
     check(uses == {"shared/pixel.js"}, f"only pixel.js touches storage (to clear old rlx.* keys); nothing else reads a setting {sorted(uses)}")
     texty = {p.relative_to(ROOT).as_posix() for p in shipped_js if re.search(r"font\.js|drawFitted|drawText|fillText", re.sub(r"//.*", "", p.read_text()))}
     check(not texty, f"no page draws text or imports a font, the hub included (rows H2, X35) {sorted(texty)}")
-    hub = (ROOT / "index.html").read_text() + (ROOT / "hub" / "cards.js").read_text()
+    hub = "".join((ROOT / f).read_text() for f in ("index.html", "hub/main.js", "hub/cards.js"))
     check(not re.search(r"SOON|HAPTICS|haptics|TOGGLE|TAG_", hub), "the hub has no SOON tile code and no haptics switch (row X1)")
 
     # Row D1: every colour is a token. No colour literal (hex, rgb(), hsl() or a CSS colour name) is drawn

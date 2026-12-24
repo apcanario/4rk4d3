@@ -10,5 +10,6 @@ node tests/bricks-sim.mjs
 node tests/pool-sim.mjs
 node tests/contrast.mjs
 node tests/haptics-native.mjs
+node tests/types.test.mjs
 python3 tests/check.py
 node tests/front/front.mjs

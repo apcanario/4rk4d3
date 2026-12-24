@@ -54,7 +54,7 @@ import * as S from './sim.js';
 
 initPage();
 
-const canvas = document.getElementById('screen');
+const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById('screen'));
 // The object balls are drawn at random per rack from brick rows 0, 2, 4, 5, 7 and blue (the palest, 6 and 8, read as the cue ball) (null).
 const refPool = Object.freeze([0, 2, 4, 5, 7, null]);
 const fillOf = (ref) => (ref === null ? COLORS.blue : BRICK_ROWS[ref]);
@@ -113,7 +113,7 @@ function dot(ctx, x, y, color) {
   ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 2, 2);
 }
 
-function drawBall(ctx, b, fill, rim, set, r = CONFIG.ballR) {
+function drawBall(ctx, b, fill, rim, set, r = /** @type {number} */ (CONFIG.ballR)) {
   const x = Math.round(b.x);
   const y = Math.round(b.y);
   if (r < 1) return;
@@ -209,7 +209,7 @@ function draw(ctx, s) {
     const isCue = b.id === 0;
     const fill = isCue ? set.COLORS.foam : fillOf(refs[b.id]);
     const rim = isCue ? set.COLORS.keel : line(fill, set);
-    let r = CONFIG.ballR;
+    let r = /** @type {number} */ (CONFIG.ballR);
     const t0 = rises.get(b.id);
     if (t0 !== undefined) {
       const u = (now - t0) / CONFIG.potMs;

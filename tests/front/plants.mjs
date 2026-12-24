@@ -1,7 +1,7 @@
 // Planted faults: a change of the app that a person could see or feel. npm run front -- plant puts each one in the files that the
 // test serves, never on the disk, and looks if the record finds it.
 const file = (name) => (from, to) => ({ [name]: (t) => t.replace(from, to) });
-const pixel = file('shared/pixel.js'), bricks = file('games/bricks/bricks.js'), pool = file('games/pool/pool.js'), hub = file('index.html'), css = file('shared/theme.css'), haptics = file('shared/haptics.js'), life = file('hub/life.js'), sw = file('sw.js');
+const pixel = file('shared/pixel.js'), bricks = file('games/bricks/bricks.js'), pool = file('games/pool/pool.js'), hub = file('hub/main.js'), css = file('shared/theme.css'), haptics = file('shared/haptics.js'), life = file('hub/life.js'), sw = file('sw.js');
 export const PLANTS = [
   // ---- the pixel stage ----
   { name: 'the scale is one step smaller', files: pixel('Math.floor(devW / LOGICAL_WIDTH)', 'Math.floor(devW / LOGICAL_WIDTH) - 1'), runs: ['hub: big'] },
