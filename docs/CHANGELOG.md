@@ -7,6 +7,26 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
+## 2026-12-24: rlx on three engines of the toolkit (restructure run, row RLX-1)
+
+Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). The app looks, moves and feels as before.
+
+- **The proof first** (`tests/front/`, `npm run front`, a part of `tests/all.sh`): the hub, Bricks and Pool on a held clock with a fixed chance. 42 runs, 43,691 frames, 263 pictures read pixel for pixel, 1,699 vibrations. The record is of `main`, e99ef01, two times equal. 28 planted faults, all found. The seven known faults of today are in `tests/front/README.md`: named, not repaired.
+- **The loose type check** (`tests/types.test.mjs`, `tsconfig.check.json`). The script of `index.html` is `hub/main.js` now, line for line but for the paths of its imports, because the check does not see a script in a page. 47 errors, all repaired with types in comments, none silenced, no fault of the app among them.
+- **`engines/`**, new: copies of `apcanario/toolkit` at 10a9068 with a lock. `tests/taken.mjs` finds one that was edited here. New packages for the checks only, not shipped: `playwright-core` 1.63.0, `typescript` 7.1.2.
+- **`random`**: the sand of Pool. 11 seeds by 100,000 numbers: equal (`tests/engines.test.mjs`).
+- **`haptics`**: the vibration on the web. The Android plugin and its 40 ms stay in `shared/haptics.js`: the engine has no file for a native bridge.
+- **`stage`**: the frames of the hub and both games. `shared/frames.js`, new, holds what the engine does not tell (is a frame on its way?) and cannot do (take one back). Not used: its `size()`, which counts from CSS pixels and would be one pixel short on a phone of 1080, and its `fps`, which lets a frame come 2 ms early.
+- **Offline**: `sw.js` keeps the cache first. With the network cut, the worker of the template gives no page for a folder without its slash or for a wrong address. sw.js rlx-v36 to rlx-v37, with five new files.
+- **Old files beside new ones**: 128 mixes of seven files, as a cache can give them after a deploy: all play and draw the same.
+- **Cost of a frame**, processor six times slower, old and new in turns (`tests/front/cost.mjs`, middle of six): hub 2.18 and 2.51 ms, Bricks 2.11 and 2.05, Pool 3.50 and 3.24. The ranges lie over each other: no difference is shown.
+- **First load** has one step more: the page, then `hub/main.js`, then its parts. After that the cache has them.
+- The map of rlx's own parts, and what `stage` and the template's worker lack: `docs/plans/rlx-1/map.md`.
+
+Ruling: `stage` is taken for the frames alone, the whole pixels stay in `shared/pixel.js` (cost if wrong: one file, `shared/frames.js`). Ruling: the hub keeps its own rule for 20 frames in a second, so that it draws the same frames (cost if wrong: one line). Ruling: packages for the checks are not a dependency of the app, so the hard rule of the README holds (cost if wrong: two lines in `package.json`).
+
+Not verified: a phone; the Android build of this change; the live Pages site; a real GPU.
+
 ## 2026-12-23: the record brought up to date (restructure row CL)
 
 Models that ran: one cloud session, no agents (not named here: no model name in pushed files).

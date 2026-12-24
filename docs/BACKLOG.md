@@ -168,7 +168,7 @@ Minutes: 5
 
 ### 21-release-page-ready-line · The release check needs the line: release: page ready (S)
 
-The check `release-smoke` of a release pull request fails unless the app says `console.log('release: page ready')` when the hub is first drawn (toolkit `release/README.md`). Put it in `index.html`, bump `sw.js` VERSION. No release pull request passes before this.
+The check `release-smoke` of a release pull request fails unless the app says `console.log('release: page ready')` when the hub is first drawn (toolkit `release/README.md`). Put it in `hub/main.js` (the hub's script since RLX-1), bump `sw.js` VERSION. No release pull request passes before this.
 
 ## Inbox
 
@@ -179,6 +179,10 @@ Play listing: `docs/play/` screenshots and listing text name five games and are 
 Section: Proposed
 
 ## Done
+
+### 24-rlx-1-shared-engines · rlx on the shared engines of the toolkit (restructure row RLX-1) (M)
+
+Done 2026-12-24. The entry is in `docs/CHANGELOG.md`, the proof in `tests/front/`, the map of rlx's own parts in `docs/plans/rlx-1/map.md`.
 
 ### 23-ruleset-on-main · Make the checks gate and guard required on main (S · closed 2026-12-23)
 
