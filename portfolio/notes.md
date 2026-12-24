@@ -19,6 +19,6 @@ Dated lines from build chats: who said what, what was cut, what went wrong and w
 - 2026-12-23: project template updated (PR #11); guard v0.28.0, `gate` can run on several machines (PR #12); guard v0.28.1, a slow download is stopped and goes on from another server (PR #13). No change of the app.
 - 2026-12-23: seen in a check of the record: `tools/android-smoke.sh`, the manual emulator job, still taps the Stack card that v2 removed. Not fixed.
 - 2026-12-24: the app runs on three shared modules of the toolkit (random numbers, vibration, frames), each a copy with a lock (3cd56d5 to 7fb5c05, `engines/lock.json`). Nothing that a person sees or feels changed.
-- 2026-12-24: the proof was made before the change: 42 runs on a held clock, 43,691 frames, 263 pictures, 1,699 vibrations, equal before and after (9ee7862, `tests/front/`).
-- 2026-12-24: 28 faults were planted in the app to test the proof. In the first try 4 of 26 were not found; three plants and the runs were made better, then all were found (`tests/front/plants.mjs`).
+- 2026-12-24: the proof was made before the change: 48 runs on a held clock, 43,894 frames, 286 pictures, 1,701 vibrations, equal before and after (begun in 9ee7862, `tests/front/`).
+- 2026-12-24: faults were planted in the app to test the proof. In the first try 4 of 26 were not found; a fresh reader then found more holes. Now 33 of 33 are found (`tests/front/plants.mjs`).
 - 2026-12-24: one shared module was taken in part only: its size is one pixel short on a phone of 1080 pixels, so the whole pixels stay in the app (`docs/plans/rlx-1/map.md`).
