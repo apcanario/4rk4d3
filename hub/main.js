@@ -120,6 +120,7 @@ function targetAt(e) {
   return null;
 }
 
+// Pointers, never `click`: after a quick stroke Chromium gives the next tap no click (tests/check.py, part strokes).
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (pressed || (game && game.shown)) return;

@@ -30,7 +30,7 @@ import tempfile
 import threading
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "tests" / "out"
@@ -2340,6 +2340,90 @@ def run_strips(browser, base):
         ctx.close()
 
 
+def run_strokes(browser, base):
+    """A tap straight after a quick stroke. Chromium takes the stroke for a throw, also with touch-action: none, and the
+    next tap only stops it: its `click` does not come (237 of 240 with this stroke). rlx hears the pointer itself, so no
+    tap may be lost: a card opens, Bricks takes the finger, Pool takes the pull, and a card opens after the way back."""
+    tag = "strokes 360x800"
+    ctx = new_context(browser, 360, 800)
+    ctx.add_init_script("window.__clicks = 0; addEventListener('click', () => { window.__clicks++; }, true);")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base)
+    at = hits(page)
+    cdp = ctx.new_cdp_session(page)
+    touch = lambda kind, *points: cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"id": 0, "x": x, "y": y} for x, y in points]})
+    game = "document.querySelector('iframe').contentWindow"
+
+    def stroke(x, y):
+        touch("touchStart", (x, y))
+        for i in range(1, 7):
+            touch("touchMove", (x + 40 * i, y - 3 * i))
+        touch("touchEnd")
+
+    def comes(target, what):
+        try:
+            target.wait_for_function(what, timeout=1500)
+            return True
+        except PlaywrightTimeout:
+            return False
+
+    def opens(card):
+        touch("touchStart", (at[card]["x"], at[card]["y"]))
+        touch("touchEnd")
+        return comes(page, f"document.body.dataset.game === '{card}'")
+
+    def back():
+        page.evaluate("document.body.dataset.game && history.back()")
+        comes(page, "!document.body.dataset.game")
+
+    rounds = 6
+    for card in GAMES:
+        ready = f"document.querySelector('iframe') && {game}.{'__bricks' if card == 'bricks' else '__pool'} && {game}.document.readyState === 'complete'"
+        first = after = 0
+        for _ in range(rounds):
+            stroke(60, 200)  # over the sky of the hub
+            first += opens(card)
+            if comes(page, ready):
+                stroke(60, 500)
+            back()
+            after += opens(card)
+            back()
+        check(first == rounds, f"[{tag}] hub: a tap on the card {card} opens it straight after a quick stroke ({first} of {rounds})")
+        check(after == rounds, f"[{tag}] {card}: a quick stroke, back, and the next tap on the card opens it ({after} of {rounds})")
+    came = page.evaluate("window.__clicks")
+    print(f"     for the record: {came} clicks came for {4 * rounds} taps on a card")
+
+    page.goto(base + "games/bricks/index.html")
+    page.wait_for_function(GAME_READY["bricks"])
+    took = left = 0
+    for _ in range(rounds):
+        stroke(60, 500)
+        touch("touchStart", (180, 600))
+        took += comes(page, "(() => { const s = window.__bricks.snapshot(); return s.fingers === 1 && s.mode !== 'paused'; })()")
+        touch("touchEnd")
+        left += comes(page, "(() => { const s = window.__bricks.snapshot(); return s.fingers === 0 && s.mode === 'paused'; })()")
+    check(took == left == rounds, f"[{tag}] bricks: the next touch straight after a quick stroke plays ({took} of {rounds}), and it pauses when it lifts ({left})")
+
+    page.goto(base + "games/pool/index.html")
+    page.wait_for_function(GAME_READY["pool"])
+    aims = 0
+    for _ in range(rounds):
+        stroke(8, 500)  # from the edge: the game leaves it out, the browser does not
+        touch("touchStart", (180, 500))
+        touch("touchMove", (180, 560))
+        aims += comes(page, "window.__pool.snapshot().aiming")
+        touch("touchMove", (180, 500))  # back to where it began: no shot
+        touch("touchEnd")
+        comes(page, "!window.__pool.snapshot().aiming")
+    stroke(60, 500)
+    shot = comes(page, "window.__pool.snapshot().moving")
+    check(aims == rounds and shot, f"[{tag}] pool: a pull straight after a quick stroke aims ({aims} of {rounds}), and a quick stroke is a shot ({shot})")
+    check(not errors, f"[{tag}] no page errors {errors}")
+    ctx.close()
+
+
 def run_version_bump(browser):
     tmp = pathlib.Path(tempfile.mkdtemp(prefix="rlx-bump-"))
     site = tmp / "site"
@@ -2546,7 +2630,7 @@ def main():
                          ("pool", run_pool), ("hub-life", run_hub_life), ("hub-first-frame", run_hub_first_frame), ("contrast-hub", run_contrast_hub), ("contrast-pages", run_contrast_pages),
                          ("theme", run_theme), ("theme-play", run_theme_play), ("contrast-hub-dark", lambda b, u: run_contrast_hub(b, u, "dark")),
                          ("contrast-pages-dark", lambda b, u: run_contrast_pages(b, u, "dark")),
-                         ("activation", run_activation), ("strips", run_strips), ("touches", run_touches)):
+                         ("activation", run_activation), ("strips", run_strips), ("touches", run_touches), ("strokes", run_strokes)):
             if want(name):
                 fn(browser, base)
         if want("version-bump"):
