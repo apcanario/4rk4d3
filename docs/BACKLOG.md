@@ -174,6 +174,10 @@ Section: Proposed
 
 ## Done
 
+### 31-a-touch-before-the-game-s-page-is-there-left-the · A touch before the game's page is there left the hub deaf (S · closed 2026-12-24)
+
+A second touch while the game's page was still on its way (a double tap on a card, a slow phone), then back: no card opened until a new load. And a finger that came so early did nothing until it lifted. Entry in docs/CHANGELOG.md, 2026-12-24, row RLX-4.
+
 ### 30-the-tap-after-a-quick-stroke-measured-none-is-lo · The tap after a quick stroke: measured, none is lost (S · closed 2026-12-24)
 
 Chromium takes a quick stroke for a throw and drops the click of the next tap. rlx hears pointers, not clicks, so a person loses nothing. Kept as a test (part strokes of tests/check.py). Entry in docs/CHANGELOG.md, 2026-12-24, row RLX-4.

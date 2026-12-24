@@ -7,7 +7,7 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
-## 2026-12-24: the strips line up with the picture, and the tap after a quick stroke (restructure run, row RLX-4)
+## 2026-12-24: the strips line up with the picture, and two lost taps before a game is there (restructure run, row RLX-4)
 
 Models that ran: one cloud session and one fresh player (not named here: no model name in pushed files). sw.js rlx-v38 to rlx-v39.
 
@@ -15,8 +15,13 @@ Models that ran: one cloud session and one fresh player (not named here: no mode
 - The copy now brings the licence of the toolkit, `engines/LICENSE`. It ships, in `FILES` of `sw.js`.
 - Test: `tests/check.py`, part `strips`, each page at 4 sizes. With the old engine it is red 4 times, all in Pool. One planted fault more (34), and one that named a line of the old engine names the new one.
 - **The record of the front, made again from this branch.** 11 of 48 runs differ, each on the screen of 1082 x 2402, the one with strips on all four sides. In 7 of them (hub, Bricks) only the sum of the calls to the canvas, for the engine gives other numbers; in the 4 of Pool also 36 pictures. Time, state, frames and vibrations are equal.
-- **The tap after a quick stroke: measured, none is lost, so no code changed.** Chromium takes a quick stroke for a throw, also with `touch-action: none`, and the next tap only stops it: after a stroke of 6 moves its `click` was missing 237 times of 240. An app that listens to `click` loses the tap (the toolkit has `noThrow()` for that). rlx listens to `pointerdown` and `pointerup`, and these come. By real touches on `main`: 173 of 173 taps and pulls did their work (hub 33, Bricks 42, Pool 63, from a game back to the hub 35), and in 48 of 48 openings the game was allowed to vibrate and the hub had its history entry.
+- **The tap after a quick stroke: measured, none is lost, so no code changed for it** (row 30)**.** Chromium takes a quick stroke for a throw, also with `touch-action: none`, and the next tap only stops it: after a stroke of 6 moves its `click` was missing 237 times of 240. An app that listens to `click` loses the tap (the toolkit has `noThrow()` for that). rlx listens to `pointerdown` and `pointerup`, and these come. By real touches on `main`: 173 of 173 taps and pulls did their work (hub 33, Bricks 42, Pool 63, from a game back to the hub 35), and in 48 of 48 openings the game was allowed to vibrate and the hub had its history entry.
 - Test: `tests/check.py`, part `strokes`: a card opens straight after a stroke, and after a stroke in a game and the way back; Bricks takes the next finger, Pool the next pull. Four planted faults, all found: a hub that listens to `click` (0 of 24 opened; with no stroke before the tap it opens), and a hub, Bricks and Pool that leave out what comes at once after a stroke.
+- **A fresh player** that had not built it sent real touches at three phone sizes, with a slow machine too. With quick strokes mixed in, nothing was lost once a game was there: hub 0 of 910 taps, Bricks 0 of 279 touches, Pool 0 of 284 pulls. It found two other losses, both on `main` too. Repaired (row 31):
+  - **The hub did not hear a tap any more until a new load**, when a finger came down again while the game's page was still on its way (a double tap on a card), and then the person went back. With a page that answers 300 ms late: 6 of 6. It is the fault of row 28, in the time before the page is there. Now the frame takes no touch until then; the hub keeps the finger. After the repair: 0 of 100.
+  - Such an early finger did nothing in the game until it lifted. Now the hub hands it to the game (`hand`, `hub/main.js`): heard 90 of 90 times, at full speed and 4 times slower. Before: 1 of 10 for a finger at once after the tap.
+  - A game page that never comes (no answer, an error): back works and the next tap opens. The error in the hub's console is gone.
+- Test: `tests/check.py`, part `early`, 14 checks; 8 of them are red without the repair. The record of the front is equal with it: no picture, no time and no vibration differs.
 - **For the next worker:** a click listener in the hub or a game would lose taps. A line above the listener in `hub/main.js` says so. A part that needs `click` takes `noThrow()` of the toolkit with it.
 
 Ruling: no `preventDefault` on `touchmove` for a loss that nobody has (cost if wrong: one line in `initPage`, `shared/pixel.js`). Ruling: the licence ships, and no test is made looser for it (cost if wrong: one line in `sw.js`).
