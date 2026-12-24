@@ -49,6 +49,7 @@ export const CONFIG = Object.freeze({
 
 import { LOGICAL_WIDTH, COLORS, BRICK_ROWS, mix, highlight, line, tokens, onThemeChange } from '../../shared/tokens.js';
 import { createScreen, initPage, atSideEdge, reducedMotion } from '../../shared/pixel.js';
+import { createFrames } from '../../shared/frames.js';
 import { tick } from '../../shared/haptics.js';
 import { rng } from '../../engines/random.js';
 import * as S from './sim.js';
@@ -67,7 +68,6 @@ let refs = []; // colour references of the object balls, by id
 let aim = null; // { id, x0, y0, x, y } in logical px
 let pots = []; // balls shrinking into a pocket: { x, y, px, py, t0, ref }
 let rises = new Map(); // ball id -> t0 of its rise
-let raf = 0;
 let last = 0;
 let acc = 0;
 
@@ -250,8 +250,7 @@ function buzz(ms) {
 }
 
 function frame(now) {
-  raf = 0;
-  if (document.hidden || !world) return;
+  if (document.hidden || !world) return false;
   acc += Math.min(0.1, Math.max(0, (now - last) / 1000));
   last = now;
   let ms = 0;
@@ -273,19 +272,17 @@ function frame(now) {
   buzz(ms);
   pots = pots.filter((p) => now - p.t0 < CONFIG.potMs);
   screen.render();
-  if (busy(now)) raf = requestAnimationFrame(frame);
+  return busy(now);
 }
 
 function redraw() {
-  if (!raf && !document.hidden) {
-    last = performance.now();
-    raf = requestAnimationFrame(frame);
-  }
+  if (!document.hidden && frames.ask()) last = performance.now();
 }
 
 /* ---------- input: pull back anywhere, release to shoot ---------- */
 
 const screen = createScreen(canvas, draw);
+const frames = createFrames(canvas, frame);
 
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -337,8 +334,7 @@ onThemeChange(() => { screen.render(); }); // only the colours change: the next 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     aim = null;
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
+    frames.drop();
   } else {
     redraw();
   }
@@ -357,7 +353,7 @@ Object.defineProperty(window, '__pool', {
       cueAt: world ? world.cueAt : -1,
       rackAt: world ? world.rackAt : -1,
       aiming: !!aim,
-      raf: !!raf,
+      raf: frames.asked,
       pots: pots.length,
     }),
     /** Client px of a logical point. */

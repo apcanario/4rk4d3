@@ -65,12 +65,12 @@ try {
   } else if (command === 'plant') {
     const was = read(gunzipSync(readFileSync(RECORD)).toString()), list = PLANTS.filter((p) => wanted(only)(p.name));
     let n = 0;
-    for (const { name, files, runs } of list) {
+    await pool(list, 4, async ({ name, files, runs }) => { // each has its own server and its own pages
       const s = await app(ROOT, files), got = await run(s, runs).catch((e) => ({ 'it does not start': [e.message.split('\n')[0]] })); s.close();
       if (!Object.keys(got).length) throw new Error(`${name}: no such run`);
       const d = differ(Object.fromEntries(Object.entries(was).filter(([k]) => wanted(runs)(k))), got, 1);
       if (d.length) { n++; console.log(`found: ${name}\n${d.slice(0, 3).join('\n')}`); } else { bad++; console.log(`NOT FOUND: ${name}`); }
-    }
+    });
     console.log(`${n} planted faults found, ${bad} not found; ${secs()} s`);
   } else if (command === 'check') {
     const all = gunzipSync(readFileSync(RECORD)).toString(), was = Object.fromEntries(Object.entries(read(all)).filter(([k]) => wanted(only)(k))), s = await app(from), now = await run(s), d = differ(was, now); s.close();

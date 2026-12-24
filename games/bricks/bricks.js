@@ -28,6 +28,7 @@ import { COLORS, BRICK_ROWS, SEA_BANDS, highlight, edge, onThemeChange } from '.
 import {
   createScreen, drawScene, initPage, pixelBody, SEA_HEIGHT, reducedMotion, atSideEdge, thumbSensitivity,
 } from '../../shared/pixel.js';
+import { createFrames } from '../../shared/frames.js';
 import { tick } from '../../shared/haptics.js';
 import {
   sessionClock, watchReset, addPlay, phaseOf, sceneStep, slowdownOf,
@@ -55,7 +56,6 @@ const clock = sessionClock(); // the one shared session clock, in memory (shared
 const clockWasReset = watchReset(clock); // true once after each reset: the pace starts again
 let mode = 'paused'; // 'paused' | 'resuming' | 'running'
 let resumeAt = 0;
-let raf = 0;
 let last = 0;
 let acc = 0;
 const pointers = new Map(); // pointerId -> last logical x, for every finger down
@@ -252,8 +252,7 @@ function handle(events) {
 /* ---------- loop: runs only while playing or resuming ---------- */
 
 function frame(now) {
-  raf = 0;
-  if (document.hidden || !game) return;
+  if (document.hidden || !game) return false;
   if (mode === 'resuming' && now >= resumeAt) {
     mode = 'running';
     last = now;
@@ -273,12 +272,12 @@ function frame(now) {
     }
   }
   screen.render();
-  if (mode !== 'paused') raf = requestAnimationFrame(frame);
+  return mode !== 'paused';
 }
 
 /** Paint once on the next frame (used while paused: redraw only on change). */
 function redraw() {
-  if (!raf && !document.hidden) raf = requestAnimationFrame(frame);
+  if (!document.hidden) frames.ask();
 }
 
 function pause() {
@@ -292,6 +291,7 @@ function pause() {
 /* ---------- input: relative horizontal drag anywhere but the side edges ---------- */
 
 const screen = createScreen(canvas, draw);
+const frames = createFrames(canvas, frame);
 
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
@@ -339,8 +339,7 @@ function sleep() {
   driver = null;
   mode = 'paused';
   acc = 0;
-  if (raf) cancelAnimationFrame(raf);
-  raf = 0;
+  frames.drop();
 }
 
 // Row D1: the phone switched between light and dark. Only the colours change:
@@ -365,7 +364,7 @@ Object.defineProperty(window, '__bricks', {
     live: () => game,
     snapshot: () => ({
       mode,
-      raf: !!raf,
+      raf: frames.asked,
       fingers: pointers.size,
       sensitivity,
       count: game ? P.brickCount(game) : 0,

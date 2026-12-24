@@ -1,5 +1,6 @@
 import { INPUT, createScreen, drawScene, initPage, hitTest, publishHits, atSideEdge } from '../shared/pixel.js';
 import { sessionClock, phaseOf, sceneStep } from '../shared/session.js';
+import { stage } from '../engines/stage.js';
 import { CARDS, gridLayout, hubScene, windowOf, drawCard } from './cards.js';
 import { onThemeChange } from '../shared/tokens.js';
 import { LIFE, driftClouds, shimmer, drawSceneLife } from './life.js';
@@ -135,13 +136,13 @@ addEventListener('pageshow', () => { release(); screen.render(); });
 // The loop: it draws only while the hub is what is shown (not hidden, no game open) and motion is allowed.
 const born = performance.now();
 let lastFrame = 0;
+// The engine's own `fps` would let a frame come 2 ms early, so the hub would draw more of them: the rule stays here.
 function tick(now) {
-  requestAnimationFrame(tick);
   if (still.matches || document.hidden || (game && game.shown) || now - lastFrame < 1000 / LIFE.fps) return;
   lastFrame = now;
   tm = Math.max(0, now - born) / 1000; // a first frame's time can be earlier than born
   screen.render();
 }
-requestAnimationFrame(tick);
+stage(canvas, { draw: (_, now) => tick(now) }).start();
 still.addEventListener('change', () => { tm = 0; screen.render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) screen.render(); });
