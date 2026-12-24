@@ -53,5 +53,6 @@ Record everything: every session and every change to this repo gets a docs/CHANG
     node tests/contrast.mjs
     node tests/haptics-native.mjs
     python3 tests/check.py          # headless Chromium (Playwright, requirements.txt); --only a,b runs named parts
+    npm run front                   # the app on a held clock against the record of main (npm ci first); tests/front/README.md
 
 Screenshots go to `tests/out/` (ignored by git).

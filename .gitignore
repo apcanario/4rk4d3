@@ -8,3 +8,4 @@ android-app/www/
 *.keystore
 *.p12
 .gate/
+node_modules/

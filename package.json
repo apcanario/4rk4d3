@@ -3,11 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "front": "node tests/front/front.mjs",
     "tokens:check": "node tools/tokens.mjs design/tokens.json shared/tokens.css",
     "gate": "python3 .agent/gate.py run --base origin/main",
     "tokens": "node tools/tokens.mjs design/tokens.json shared/tokens.css --write && node tools/build-tokens-js.mjs",
     "media:shots": "python3 \"$TOOLKIT/media/shots.py\" --config media.toml",
     "media:lock": "python3 \"$TOOLKIT/media/hashes.py\" write --config media.toml",
     "media:check": "python3 \"$TOOLKIT/media/hashes.py\" check --config media.toml"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0"
   }
 }
