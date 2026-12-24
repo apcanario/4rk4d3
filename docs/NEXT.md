@@ -6,7 +6,7 @@ Not verified: a phone, an emulator, the Android build; the live site.
 Rulings: the first finger on a card wins; a pull before a new rack is ignored. No play value of Pool changed.
 For Pedro: (1) one minute on the phone: open Bricks, keep a finger down, go back with the back gesture, tap a card: it must open. (2) The emulator check, when wanted: Actions, android, Run workflow. (3) From before: the signing secrets, the phone checks (`python3 .agent/board.py next`).
 NEXT: row 29, one line in the toolkit's `pixelStage`, then take the engine again here. No other row is ready for an agent.
-Where: C-cloud, in apcanario/toolkit | Model: Sonnet | Other place: none named in this repo
+Where: C-cloud, in apcanario/toolkit | Model: a small one is enough | Other place: none named in this repo
 Paste:
   In apcanario/toolkit, engines/stage/stage.js, pixelStage: draw the strips above and under the picture from x over w * k, then fill the corners, with a test. Why: apcanario/4rk4d3, backlog row 29.
 Notes:
