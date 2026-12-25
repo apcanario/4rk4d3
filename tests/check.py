@@ -1802,7 +1802,29 @@ def android_checks():
     check(kept == ["android.permission.VIBRATE"] and "android.permission.INTERNET" in removed,
           f"the manifest asks for VIBRATE only and removes INTERNET (kept {kept}, removed {removed})")
     check('android:usesCleartextTraffic="false"' in man and "networkSecurityConfig" not in man, "no cleartext traffic")
-    check('android:screenOrientation="portrait"' in man and man.count("<activity") == 1, "one activity, portrait")
+    names = re.findall(r'<activity\s[^>]*?android:name="([^"]+)"', man, re.S)
+    check('android:screenOrientation="portrait"' in man and names == [".MainActivity", ".PrivacyActivity"], f"one activity for the games, portrait, and the privacy page {names}")
+    # Row 34: the privacy policy inside the app, by a long press on the icon.
+    from xml.etree import ElementTree as ET
+    base, A = app / "android" / "app" / "src" / "main", "{http://schemas.android.com/apk/res/android}"
+    acts = {a.get(A + "name"): a for a in ET.parse(base / "AndroidManifest.xml").getroot().iter("activity")}
+    links = [m.get(A + "resource") for m in acts[".MainActivity"].iter("meta-data") if m.get(A + "name") == "android.app.shortcuts"]
+    short = list(ET.parse(base / "res" / "xml" / "shortcuts.xml").getroot())
+    goes = [(i.get(A + "targetPackage"), i.get(A + "targetClass")) for s in short for i in s.iter("intent")]
+    check(links == ["@xml/shortcuts"] and goes == [("io.github.apcanario.rlx", "io.github.apcanario.rlx.PrivacyActivity")]
+          and short[0].get(A + "shortcutShortLabel") == "@string/privacy_title" and acts[".PrivacyActivity"].get(A + "exported") == "false"
+          and "R.layout.privacy" in (base / "java" / "io" / "github" / "apcanario" / "rlx" / "PrivacyActivity.java").read_text(),
+          f"a long press on the icon opens the privacy page, which no other app can open {goes}")
+    words = {d: {s.get("name"): s.text for s in ET.parse(base / "res" / d / "privacy.xml").getroot()} for d in ("values", "values-pt")}
+    rest = [s.get("name") for s in ET.parse(base / "res" / "values" / "strings.xml").getroot() if s.get("translatable") != "false"]
+    check(not rest, f"each other string is marked as not translatable: a release build stops on one with no Portuguese {rest}")
+    mail = re.search(r"mailto:([^\"]+)", (ROOT / "privacy-policy.html").read_text()).group(1)
+    check(all(set(w) == {"privacy_title", "privacy_text"} and mail in w["privacy_text"] and "http" not in w["privacy_text"]
+              and not re.search(r"(?<!\\)['\"]", w["privacy_text"]) for w in words.values()),
+          "the privacy page has its words in English and Portuguese, with the address of the public page, and no bare quote (Android drops it)")
+    # From Android 16 a screen of 600 dp or more keeps portrait only for a game; the WebView's diagnostic data goes to Google unless the app says no.
+    check('android:appCategory="game"' in man and re.search(r'android\.webkit\.WebView\.MetricsOptOut"\s+android:value="true"', man) is not None,
+          "the app says that it is a game, and the WebView sends no diagnostic data")
     check('android:allowBackup="false"' in man and "<provider" not in man, "no backup, no FileProvider")
     styles = (app / "android" / "app" / "src" / "main" / "res" / "values" / "styles.xml").read_text()
     check("shortEdges" in styles and "rlx_blank" in styles and "@color/rlx_sky" in styles,
@@ -1897,9 +1919,11 @@ def android_checks():
           "tools/android-smoke.sh takes the back mode: the key, or gesture navigation and an edge swipe, for all three backs")
     # Store docs.
     play = ROOT / "docs" / "play"
-    listing = (play / "listing.md").read_text()
-    short = re.search(r"## Short description[^\n]*\n\n    (.+)\n", listing).group(1)
-    check(len(short) <= 80, f"short description {len(short)} characters (at most 80): {short!r}")
+    texts = ROOT / "fastlane" / "metadata" / "android"
+    for locale in ("en-US", "pt-PT"):
+        long = {n: len((texts / locale / f"{n}.txt").read_text().strip()) for n in ("title", "short_description", "full_description")}
+        check(0 < long["title"] <= 30 and 0 < long["short_description"] <= 80 and 0 < long["full_description"] <= 4000,
+              f"the Play texts in {locale}: title at most 30 characters, short 80, full 4000 {long}")
     check((ROOT / "privacy-policy.html").read_bytes() == (play / "privacy-policy.html").read_bytes(),
           "privacy-policy.html (served by Pages) and docs/play/privacy-policy.html are the same")
     pp = (ROOT / "privacy-policy.html").read_text()

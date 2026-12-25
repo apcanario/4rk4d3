@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Row 34: a placeholder for Pedro's own words. The facts are those of privacy-policy.html; Portuguese is in values-pt. -->
+<resources>
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_text">rlx collects nothing about you. It has no account, no ads and no tracking, and it shares nothing with anyone.\n\nThe app cannot use the internet: it does not ask for that permission. Its only permission is vibration, for the short taps that you feel as you play.\n\nNo score, setting or game is saved. Android and the parts that the app is built with keep a few technical files on the phone, with nothing about you. They go when you remove the app. There is no data to keep, to protect or to delete.\n\nrlx is made by the developer apcanario.\nQuestions: pedro.canario.92@gmail.com\n\n25 December 2026</string>
+</resources>

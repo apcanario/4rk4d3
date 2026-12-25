@@ -1,0 +1,17 @@
+O rlx são dois jogos pequenos e sem fim, para jogar com um polegar. Pega-se, joga-se um minuto ou dez, e larga-se.
+
+Tijolos: desliza o polegar para mover a barra e mantém a bola nos tijolos. Chegam filas novas, por isso a parede nunca acaba. Se a bola cair ao mar, aparece outra. Levanta o polegar e o jogo espera.
+
+Bilhar: uma mesa de bilhar na praia. Puxa para trás, segue a linha de pontos e larga. Mete qualquer bola, por qualquer ordem. Quando entra a última, a mesa volta a encher.
+
+O que o rlx não tem:
+- Pontos, níveis, vidas ou contagem de tempo.
+- Texto, botões ou definições no ecrã.
+- Som. Sentes vibrações curtas quando a bola bate em alguma coisa.
+- Anúncios, conta ou compras.
+
+Para sair de um jogo, usa o gesto de retroceder do Android. Cada jogo começa do início sempre que o abres.
+
+A imagem é um pôr do sol à beira-mar em pixel art. Segue o modo claro ou escuro do telemóvel. Nos Tijolos, o céu vai escurecendo devagar enquanto jogas.
+
+O rlx funciona sem ligação: a aplicação não pede acesso à internet. Não recolhe dados e não guarda nada sobre ti nem sobre o que jogas. A única permissão é a vibração.

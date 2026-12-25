@@ -48,12 +48,7 @@ The release step reads the secrets only on a push to main and on a manual run. A
 
 ## 4. Play Console (only you can do this)
 
-1. Create a Google Play developer account (play.google.com/console; one-off registration fee and identity verification; a personal account needs a closed test before production, see step 5). A personal account may also be asked to verify a physical Android device through the Play Console app.
-2. Create app: name **rlx**, default language English (US), Game, Free. Accept the declarations.
-3. App content: privacy policy URL https://apcanario.github.io/4rk4d3/privacy-policy.html; Ads: no; App access: all functionality available; Content rating: docs/play/content-rating.md; Target audience: your choice (docs/play/data-safety.md has a note); Data safety: docs/play/data-safety.md.
-4. Main store listing: docs/play/listing.md, the icon, the feature graphic and the screenshots in docs/play/.
-5. Testing, Closed testing: create a track, add testers (an email list), upload `app-release.aab` from the latest run, roll out. The rule: a personal developer account created after 13 November 2023 must run a closed test with at least 12 testers opted in continuously for the last 14 days before it can apply for production access. Organisation accounts are exempt. The test is per app. Testers must opt in and install through the track's Play opt-in link (a sideloaded APK does not count). The Console shows the current numbers if Google changes them.
-6. Then Production: create a release with the same or a newer .aab, roll out, and wait for review.
+The steps, the forms and the pictures are in `docs/play/README.md`. What follows is about the number of a bundle.
 
 A release pull request (`scripts/release/release.py open`, `release.yml`) gives its bundle the versionCode 1000 + major*1000000 + minor*1000 + patch (2,001,000 or more). After one such upload, Play refuses the lower codes of `android.yml`: from then on upload only release bundles. `release.yml` reads the secrets `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (the same values as the `RLX_*` ones).
 

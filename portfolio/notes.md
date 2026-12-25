@@ -31,3 +31,4 @@ Dated lines from build chats: who said what, what was cut, what went wrong and w
 - 2026-12-25: a game opened on a first visit is there after about 550 ms, before about 1,030 ms (a slow phone, emulated). Its page did not name its files, so each one waited for the one before.
 - 2026-12-25: a leak of memory was seen and was not there: the measuring script itself held on to each game. Measured again, the memory is flat after twenty games.
 - 2026-12-25: the shared modules were taken again from the toolkit at a newer commit. The four that the app uses had not changed, so only the commit in the lock is new (row 32, `engines/lock.json`).
+- 2026-12-25: the Play listing is rewritten for the two games, with pictures of the real app; Pedro said of Pool "All feels right". Google wants a privacy text inside the app, against the rule "no text". Pedro said yes to a page behind a long press on the icon; the hub and the games stay without text.

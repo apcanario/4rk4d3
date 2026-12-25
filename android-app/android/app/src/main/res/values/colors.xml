@@ -3,4 +3,5 @@
     <!-- sky-top in shared/tokens.js (light), the manifest's background_color: the launch and window colour.
          Night value in values-night/colors.xml (row D1). -->
     <color name="rlx_sky">#FFF7EC</color>
+    <bool name="rlx_day">true</bool> <!-- dark icons in the status bar of the privacy page by day -->
 </resources>

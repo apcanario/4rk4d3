@@ -19,6 +19,11 @@
         <item name="android:background">@null</item>
     </style>
 
+    <!-- Row 34: the privacy page, with the bars of the system on the sky colour. -->
+    <style name="AppTheme.Page" parent="AppTheme">
+        <item name="android:windowLightStatusBar">@bool/rlx_day</item>
+    </style>
+
     <!-- The launch theme: the Android 12+ splash screen on a flat sky colour with no icon, no text. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/rlx_sky</item>

@@ -1,0 +1,17 @@
+rlx is two small endless games that you play with one thumb. Pick it up, play for a minute or ten, put it down.
+
+Bricks: slide your thumb to move the paddle and keep the ball on the bricks. New rows come in, so the wall never ends. If the ball falls into the sea, a new one comes. Lift your thumb and the game waits.
+
+Pool: a billiards table on the beach. Pull back, look along the dotted line and let go. Pot any ball in any order. When the last one is in, a new rack is there.
+
+What rlx does not have:
+- No points, levels, lives or timers.
+- No text, buttons or settings on the screen.
+- No sound. You feel short vibrations when the ball hits something.
+- No ads, no account and nothing to buy.
+
+To go back from a game, use the back gesture of Android. Each game starts fresh when you open it.
+
+The picture is pixel art of a sunset by the sea. It follows the light or dark mode of your phone. In Bricks the sky slowly turns to dusk as you play.
+
+rlx works with no connection: the app does not ask for internet access. It collects no data and saves nothing about you or your play. The only permission is vibration.

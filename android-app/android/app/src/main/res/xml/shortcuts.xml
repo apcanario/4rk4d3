@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Row 34: a long press on the icon of the app shows "Privacy policy". Android 7.1 and later. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="privacy"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/privacy_title">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.apcanario.rlx"
+            android:targetClass="io.github.apcanario.rlx.PrivacyActivity" />
+    </shortcut>
+</shortcuts>

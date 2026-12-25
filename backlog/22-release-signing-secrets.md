@@ -25,3 +25,5 @@ Button: New repository secret (four times)
 Paste: names ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD; values from your password manager
 You see: four new ANDROID_ names in the list
 Minutes: 5
+
+Not needed for the first upload to Google Play: `android.yml` signs with the `RLX_` names (`docs/play/README.md`, step 3). It is needed for a release pull request.
