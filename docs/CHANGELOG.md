@@ -7,6 +7,35 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
+## 2026-12-25: a faster check, and a faster first load of a game (restructure run, row RLX-5)
+
+Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). sw.js rlx-v39 to rlx-v40. Rows 26, 27, 29 and 31 were closed before this session, and no other row was ready for an agent. This work is row 33.
+
+- **The check** (`sh tests/all.sh`), same machine with 4 processors: 221 s before, 98 s now. `tests/check.py` was 185 s of it and waited most of that time. Its parts now run side by side, each in a process of its own, one for each processor: 60 s. The same 1,110 checks, and one new; what they say comes in the same order. `--only` runs the named parts one after the other, as before. The part `pool` is two parts now, `pool` and `pool-dark`.
+- 6 and 8 parts at the same time also passed (49 s and 43 s; the one red line named the temporary copy of the script). Not taken: some tests judge real time, and a machine of GitHub is less quiet than this one.
+- Two holes in the runner are closed: a wrong name after `--only` ran nothing and was green; a part that stops, or that checks nothing, is a failure with its name. Tried with three planted faults: all three red.
+- **The first load of a game.** The game pages did not name their modules, so each file waited for the one before it. Now they do, as the hub does since RLX-1. HTTP/2, gzip, 150 ms for each answer, processor 4 times slower, middle of 4, old and new in turns:
+
+| First visit | Before | Now |
+|---|---|---|
+| Tap on the card to Bricks there | 1,028 ms | 560 ms |
+| Tap on the card to Pool there | 1,022 ms | 539 ms |
+| Bricks opened by its own address | 954 ms | 488 ms |
+| Pool opened by its own address | 957 ms | 486 ms |
+
+  It is for a first visit in a browser, before the service worker has the files. On later visits a game is there after about 190 ms, before and now. The Android app has its files with it, so expect no such gain there. The cost: about 0.6 KB in all.
+- Test: `tests/check.py`, part `static`: each page names each module that it loads, and no other. With one name taken out it is red.
+- **Measured, and left as it is:**
+  - The hub: 13 requests, 32.7 KB, there after 483 ms on a first visit and 171 ms on the next one, with no request. With all that the service worker keeps: 46 requests, 109 KB.
+  - Memory: 1.8 MB at the start, 2.0 MB after ten games, 1.9 MB after twenty; one document, one frame, 31 listeners each time. Nothing is left behind.
+  - A frame, processor 6 times slower: hub 1.8 ms, Bricks 1.6, Pool 2.6. Nearly all of it is the one copy of the picture to the screen, in the engine `stage`. To keep the mixed colours would save 1 to 5 percent at most: less than the noise, so it was not built.
+- The engines of the toolkit: the four that rlx uses are the same in its `main` today. The steps to take them again are in row 32.
+- `npm run front` is equal to the record: no picture, no time and no vibration differs.
+
+Ruling: one part for each processor (cost if wrong: one number in `run_all`, `tests/check.py`).
+
+Not verified: a phone, the Android app, the live site. The frames in a second in real play: here is no graphics card, and the renderer in software gives 30.
+
 ## 2026-12-24: the strips line up with the picture, and two lost taps before a game is there (restructure run, row RLX-4)
 
 Models that ran: one cloud session and one fresh player (not named here: no model name in pushed files). sw.js rlx-v38 to rlx-v39.

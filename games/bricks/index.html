@@ -13,6 +13,18 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../../icons/icon-192.png">
 <link rel="stylesheet" href="../../shared/tokens.css">
 <link rel="stylesheet" href="../../shared/theme.css">
+<!-- each module that the game loads, so that all of them are asked for at once -->
+<link rel="modulepreload" href="bricks.js">
+<link rel="modulepreload" href="../../shared/tokens.js">
+<link rel="modulepreload" href="../../shared/tokens.values.js">
+<link rel="modulepreload" href="../../shared/pixel.js">
+<link rel="modulepreload" href="../../shared/session.js">
+<link rel="modulepreload" href="../../shared/native.js">
+<link rel="modulepreload" href="../../engines/stage.js">
+<link rel="modulepreload" href="../../shared/haptics.js">
+<link rel="modulepreload" href="../../engines/haptics-native.js">
+<link rel="modulepreload" href="../../engines/haptics.js">
+<link rel="modulepreload" href="physics.js">
 </head>
 <body>
 <canvas class="screen" id="screen" role="img" aria-label="Bricks. Drag sideways anywhere to move the paddle; lift to pause. The Android back gesture returns to the hub."></canvas>

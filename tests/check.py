@@ -21,7 +21,9 @@ import functools
 import http.server
 import json
 import math
+import os
 import pathlib
+import re
 import shutil
 import socketserver
 import subprocess
@@ -29,6 +31,7 @@ import sys
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeout, sync_playwright
 
@@ -594,6 +597,24 @@ def static_checks():
                 if f'<link rel="stylesheet" href="{"../" * f.count("/")}shared/tokens.css">'
                 not in re.sub(r"<!--.*?-->", "", (ROOT / f).read_text(), flags=re.S)]
     check(len(pages) >= 3 and not unlinked, f"every shipped page links shared/tokens.css {unlinked or pages}")
+
+    # Every page names each module that it loads, so that the browser asks for all at once: else each import waits for the file before it.
+    def modules(f, seen):
+        if f not in seen:
+            seen.add(f)
+            for m in re.findall(r"^(?:import|export)\b[^;]*?['\"](\.[^'\"]+)['\"];", (ROOT / f).read_text(), flags=re.M):
+                modules(os.path.normpath(os.path.join(os.path.dirname(f), m)), seen)
+        return seen
+
+    chains = {}
+    for f in pages:
+        text = re.sub(r"<!--.*?-->", "", (ROOT / f).read_text(), flags=re.S)
+        at = lambda refs: {os.path.normpath(os.path.join(os.path.dirname(f), r)) for r in refs}  # noqa: B023
+        loads = set()
+        for script in at(re.findall(r'<script type="module" src="([^"]+)">', text)):
+            modules(script, loads)
+        chains[f] = (len(loads), sorted(loads ^ at(re.findall(r'<link rel="modulepreload" href="([^"]+)">', text))))
+    check(all(n > 1 and not odd for n, odd in chains.values()), f"every page names each module that it loads, and no other (loaded, not named or too many) {chains}")
 
     # Row X35: shared/font.js is gone and nothing names it. The lettering of the social teaser images
     # (tools/social-teaser-*.py, not shipped) lives in tools/rlx_font.py: one rounding rule for every glyph.
@@ -1604,6 +1625,11 @@ def run_hub_life(browser, base):
 def run_pool(browser, base):
     """Pool in the browser (docs/V2.md §6): opens from its card and closes on back; a real touch pull shoots; a full
     game played by the test ends in a new rack; storage stays empty; no text; light and dark screenshots; no console errors."""
+    run_pool_card(browser, base)
+    run_pool_game(browser, base, "light")
+
+
+def run_pool_card(browser, base):
     # Opens from its card, closes on back (hub).
     ctx = new_context(browser, 360, 800)
     page = ctx.new_page()
@@ -1618,111 +1644,113 @@ def run_pool(browser, base):
     back_to_hub(page)
     check(page.url == base and page.evaluate("document.querySelectorAll('iframe').length") == 0, "[pool] the back gesture returns to the hub, Pool gone")
     ctx.close()
-    # The game on its own, in light and dark.
-    for scheme in ("light", "dark"):
-        ctx = new_context(browser, 360, 800, scheme=scheme)
-        page = ctx.new_page()
-        errs = []
-        page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
-        page.on("pageerror", lambda e: errs.append(str(e)))
-        page.goto(base + "games/pool/")
-        page.wait_for_function(GAME_READY["pool"], timeout=20000)
-        page.wait_for_timeout(300)
-        tag = f"pool-{scheme}"
-        page.screenshot(path=str(OUT / f"pool-{scheme}-360x800.png"))
-        no_hud(page, tag, "Pool")
-        snap = page.evaluate("window.__pool.snapshot()")
-        check(snap["geo"]["W"] == 135 and not snap["moving"] and not snap["raf"], f"[{tag}] fresh and still on opening: no loop running")
-        cdp = ctx.new_cdp_session(page)
-        # a touch beginning within 24 CSS px of a side edge is ignored
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 10, "y": 400}]})
-        edge_aim = page.evaluate("window.__pool.snapshot().aiming")
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        check(edge_aim is False, f"[{tag}] a touch within 24 CSS px of the side edge is ignored")
-        a = page.evaluate("window.__pool.toClient(67, 150)")
-        # a short pull (4 px or less) is no shot
-        pool_touch(cdp, page, [(a["x"], a["y"]), (a["x"], a["y"] + 8)])
-        page.wait_for_timeout(150)
-        check(not page.evaluate("window.__pool.snapshot().moving"), f"[{tag}] a pull of 4 px or less is released as no shot")
-        # the aim guide and the pull ring while pulling
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": a["x"], "y": a["y"]}]})
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": a["x"] + 20, "y": a["y"] + 90}]})
-        page.wait_for_timeout(150)
-        page.screenshot(path=str(OUT / f"pool-{scheme}-aim-360x800.png"))
-        check(page.evaluate("window.__pool.snapshot().aiming"), f"[{tag}] a touch anywhere starts an aim")
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        page.wait_for_function("window.__pool.snapshot().moving", timeout=2000)
-        vib = page.evaluate("window.__vib")
-        check(10 in vib, f"[{tag}] a real touch pull shoots, with the 10 ms release tick {vib[:3]}")
-        # a touch while any ball moves is ignored
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": a["x"], "y": a["y"]}]})
-        moving_aim = page.evaluate("window.__pool.snapshot().aiming")
-        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-        check(moving_aim is False, f"[{tag}] a touch while a ball moves is ignored")
-        page.wait_for_function("!window.__pool.snapshot().moving && window.__pool.snapshot().cueAt < 0", timeout=30000)
-        if scheme == "light":
-            # A full game: planned shots with the page's own sim.js, thrown with real touches, until a new rack appears.
-            all_potted = False
-            new_rack = False
-            shots = 0
-            for _ in range(60):
-                q = page.evaluate("window.__pool.snapshot()")
-                objs = [b for b in q["balls"] if b["id"] != 0]
-                if all(b["potted"] for b in objs):
-                    all_potted = True
-                if all_potted and all(not b["potted"] for b in objs) and q["rackAt"] < 0:
-                    new_rack = True
-                    break
-                if q["rackAt"] >= 0:
-                    page.wait_for_function("window.__pool.snapshot().rackAt < 0", timeout=10000)
-                    continue
-                if q["moving"] or q["cueAt"] >= 0 or q["balls"][0]["potted"]:
-                    page.wait_for_function("!window.__pool.snapshot().moving && window.__pool.snapshot().cueAt < 0", timeout=30000)
-                    continue
-                best = page.evaluate(POOL_PLAN_JS)
-                import math as _m
-                dx, dy = _m.cos(best["a"]), _m.sin(best["a"])
-                ax, ay = 67, q["geo"]["H"] / 2
-                p0 = page.evaluate(f"window.__pool.toClient({ax}, {ay})")
-                p1 = page.evaluate(f"window.__pool.toClient({ax - dx * 40}, {ay - dy * 40})")
-                pool_touch(cdp, page, [(p0["x"], p0["y"]), ((p0["x"] + p1["x"]) / 2, (p0["y"] + p1["y"]) / 2), (p1["x"], p1["y"])])
-                shots += 1
-                page.wait_for_function("window.__pool.snapshot().moving || window.__pool.snapshot().rackAt >= 0", timeout=3000)
-                page.wait_for_function("!window.__pool.snapshot().moving && window.__pool.snapshot().cueAt < 0", timeout=30000)
-            if not new_rack:
-                q = page.evaluate("window.__pool.snapshot()")
-                new_rack = all(not b["potted"] for b in q["balls"]) and all_potted
-            check(all_potted and new_rack, f"[{tag}] a full game ends in a new rack with no message or tap ({shots} shots)")
+
+
+def run_pool_game(browser, base, scheme):
+    # The game on its own, in light or dark.
+    ctx = new_context(browser, 360, 800, scheme=scheme)
+    page = ctx.new_page()
+    errs = []
+    page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    page.goto(base + "games/pool/")
+    page.wait_for_function(GAME_READY["pool"], timeout=20000)
+    page.wait_for_timeout(300)
+    tag = f"pool-{scheme}"
+    page.screenshot(path=str(OUT / f"pool-{scheme}-360x800.png"))
+    no_hud(page, tag, "Pool")
+    snap = page.evaluate("window.__pool.snapshot()")
+    check(snap["geo"]["W"] == 135 and not snap["moving"] and not snap["raf"], f"[{tag}] fresh and still on opening: no loop running")
+    cdp = ctx.new_cdp_session(page)
+    # a touch beginning within 24 CSS px of a side edge is ignored
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": 10, "y": 400}]})
+    edge_aim = page.evaluate("window.__pool.snapshot().aiming")
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    check(edge_aim is False, f"[{tag}] a touch within 24 CSS px of the side edge is ignored")
+    a = page.evaluate("window.__pool.toClient(67, 150)")
+    # a short pull (4 px or less) is no shot
+    pool_touch(cdp, page, [(a["x"], a["y"]), (a["x"], a["y"] + 8)])
+    page.wait_for_timeout(150)
+    check(not page.evaluate("window.__pool.snapshot().moving"), f"[{tag}] a pull of 4 px or less is released as no shot")
+    # the aim guide and the pull ring while pulling
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": a["x"], "y": a["y"]}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": a["x"] + 20, "y": a["y"] + 90}]})
+    page.wait_for_timeout(150)
+    page.screenshot(path=str(OUT / f"pool-{scheme}-aim-360x800.png"))
+    check(page.evaluate("window.__pool.snapshot().aiming"), f"[{tag}] a touch anywhere starts an aim")
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    page.wait_for_function("window.__pool.snapshot().moving", timeout=2000)
+    vib = page.evaluate("window.__vib")
+    check(10 in vib, f"[{tag}] a real touch pull shoots, with the 10 ms release tick {vib[:3]}")
+    # a touch while any ball moves is ignored
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": a["x"], "y": a["y"]}]})
+    moving_aim = page.evaluate("window.__pool.snapshot().aiming")
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    check(moving_aim is False, f"[{tag}] a touch while a ball moves is ignored")
+    page.wait_for_function("!window.__pool.snapshot().moving && window.__pool.snapshot().cueAt < 0", timeout=30000)
+    if scheme == "light":
+        # A full game: planned shots with the page's own sim.js, thrown with real touches, until a new rack appears.
+        all_potted = False
+        new_rack = False
+        shots = 0
+        for _ in range(60):
             q = page.evaluate("window.__pool.snapshot()")
-            check(all(not b["potted"] for b in q["balls"]) and not q["moving"], f"[{tag}] after the new rack all eleven balls are on the table, at rest")
-        if scheme == "light":
-            # the phone switches to dark with Pool open: the table turns dark within a frame
-            page.emulate_media(color_scheme="dark")
-            page.evaluate("() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
-            sw = OUT / "pool-switch-dark-360x800.png"
-            page.screenshot(path=str(sw))
-            band = logical_pixels(page, sw, [(67, 1)])
-            page.emulate_media(color_scheme="light")
-            page.evaluate("() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
-            sw1 = OUT / "pool-switch-light-360x800.png"
-            page.screenshot(path=str(sw1))
-            band1 = logical_pixels(page, sw1, [(67, 1)])
-            tk = page.evaluate("async () => { const T = await import(new URL('../../shared/tokens.js', location.href).href); return [T.DARK.COLORS.sandWall, T.LIGHT.COLORS.sandWall]; }")
-            check(band == [tk[0]] and band1 == [tk[1]], f"[{tag}] the phone switching to dark and back: the cushion turns {band} then {band1}, live")
-        st = page.evaluate(STORAGE_JS)
-        check(st["local"] == {} and st["session"] == {} and st["idb"] == [] and st["cookie"] == "", f"[{tag}] nothing is stored {st}")
-        no_hud(page, tag, "Pool after play")
-        page.screenshot(path=str(OUT / f"pool-{scheme}-after-360x800.png"))
-        check(errs == [], f"[{tag}] no console errors {errs}")
-        # Contrast: every ball's fill or edge reaches 3:1 on the sand, the cue ball's edge, the pocket ring.
-        if scheme == "light":
-            tok = page.evaluate(POOL_TOKENS_JS)
-            for theme, t in tok.items():
-                worst_ball = min(max(contrast(b["fill"], t["sand"]), contrast(b["edge"], t["sand"])) for b in t["balls"])
-                check(worst_ball >= 3, f"[pool {theme}] every object ball's fill or edge reaches 3:1 on the sand (worst {worst_ball:.2f})")
-                check(contrast(t["cue"]["edge"], t["sand"]) >= 3, f"[pool {theme}] the cue ball's edge reaches 3:1 on the sand ({contrast(t['cue']['edge'], t['sand']):.2f})")
-                check(contrast(t["ring"], t["sand"]) >= 3, f"[pool {theme}] the pocket ring reaches 3:1 on the sand ({contrast(t['ring'], t['sand']):.2f})")
-        ctx.close()
+            objs = [b for b in q["balls"] if b["id"] != 0]
+            if all(b["potted"] for b in objs):
+                all_potted = True
+            if all_potted and all(not b["potted"] for b in objs) and q["rackAt"] < 0:
+                new_rack = True
+                break
+            if q["rackAt"] >= 0:
+                page.wait_for_function("window.__pool.snapshot().rackAt < 0", timeout=10000)
+                continue
+            if q["moving"] or q["cueAt"] >= 0 or q["balls"][0]["potted"]:
+                page.wait_for_function("!window.__pool.snapshot().moving && window.__pool.snapshot().cueAt < 0", timeout=30000)
+                continue
+            best = page.evaluate(POOL_PLAN_JS)
+            import math as _m
+            dx, dy = _m.cos(best["a"]), _m.sin(best["a"])
+            ax, ay = 67, q["geo"]["H"] / 2
+            p0 = page.evaluate(f"window.__pool.toClient({ax}, {ay})")
+            p1 = page.evaluate(f"window.__pool.toClient({ax - dx * 40}, {ay - dy * 40})")
+            pool_touch(cdp, page, [(p0["x"], p0["y"]), ((p0["x"] + p1["x"]) / 2, (p0["y"] + p1["y"]) / 2), (p1["x"], p1["y"])])
+            shots += 1
+            page.wait_for_function("window.__pool.snapshot().moving || window.__pool.snapshot().rackAt >= 0", timeout=3000)
+            page.wait_for_function("!window.__pool.snapshot().moving && window.__pool.snapshot().cueAt < 0", timeout=30000)
+        if not new_rack:
+            q = page.evaluate("window.__pool.snapshot()")
+            new_rack = all(not b["potted"] for b in q["balls"]) and all_potted
+        check(all_potted and new_rack, f"[{tag}] a full game ends in a new rack with no message or tap ({shots} shots)")
+        q = page.evaluate("window.__pool.snapshot()")
+        check(all(not b["potted"] for b in q["balls"]) and not q["moving"], f"[{tag}] after the new rack all eleven balls are on the table, at rest")
+    if scheme == "light":
+        # the phone switches to dark with Pool open: the table turns dark within a frame
+        page.emulate_media(color_scheme="dark")
+        page.evaluate("() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        sw = OUT / "pool-switch-dark-360x800.png"
+        page.screenshot(path=str(sw))
+        band = logical_pixels(page, sw, [(67, 1)])
+        page.emulate_media(color_scheme="light")
+        page.evaluate("() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        sw1 = OUT / "pool-switch-light-360x800.png"
+        page.screenshot(path=str(sw1))
+        band1 = logical_pixels(page, sw1, [(67, 1)])
+        tk = page.evaluate("async () => { const T = await import(new URL('../../shared/tokens.js', location.href).href); return [T.DARK.COLORS.sandWall, T.LIGHT.COLORS.sandWall]; }")
+        check(band == [tk[0]] and band1 == [tk[1]], f"[{tag}] the phone switching to dark and back: the cushion turns {band} then {band1}, live")
+    st = page.evaluate(STORAGE_JS)
+    check(st["local"] == {} and st["session"] == {} and st["idb"] == [] and st["cookie"] == "", f"[{tag}] nothing is stored {st}")
+    no_hud(page, tag, "Pool after play")
+    page.screenshot(path=str(OUT / f"pool-{scheme}-after-360x800.png"))
+    check(errs == [], f"[{tag}] no console errors {errs}")
+    # Contrast: every ball's fill or edge reaches 3:1 on the sand, the cue ball's edge, the pocket ring.
+    if scheme == "light":
+        tok = page.evaluate(POOL_TOKENS_JS)
+        for theme, t in tok.items():
+            worst_ball = min(max(contrast(b["fill"], t["sand"]), contrast(b["edge"], t["sand"])) for b in t["balls"])
+            check(worst_ball >= 3, f"[pool {theme}] every object ball's fill or edge reaches 3:1 on the sand (worst {worst_ball:.2f})")
+            check(contrast(t["cue"]["edge"], t["sand"]) >= 3, f"[pool {theme}] the cue ball's edge reaches 3:1 on the sand ({contrast(t['cue']['edge'], t['sand']):.2f})")
+            check(contrast(t["ring"], t["sand"]) >= 3, f"[pool {theme}] the pocket ring reaches 3:1 on the sand ({contrast(t['ring'], t['sand']):.2f})")
+    ctx.close()
 
 
 def run_haptics_native():
@@ -2775,40 +2803,73 @@ SET_CLOCK_JS = """a => { const c = window.__rlxSession; c.active = a; c.hiddenAt
   dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false })); }"""
 
 
+def run_viewports(browser, base):
+    for w, h, _ in FULL:
+        run_viewport(browser, base, w, h)
+
+
+def run_layouts(browser, base):
+    for w, h, dpr in LAYOUT_ONLY:
+        run_layout_only(browser, base, w, h, dpr)
+
+
+# The parts, in the order in which they are written down. PLAIN needs no browser.
+PLAIN = {"static": static_checks, "android": android_checks, "bricks-sim": run_node_sim, "pool-sim": run_pool_sim, "haptics-native": run_haptics_native}
+PAGES = {"viewport": run_viewports, "layout": run_layouts, "resize": run_resize, "hub-grid": run_hub_grid, "bricks": run_bricks, "scene": run_scene,
+         "scene-dark": run_scene_dark, "pool": run_pool, "pool-dark": lambda b, u: run_pool_game(b, u, "dark"), "hub-life": run_hub_life,
+         "hub-first-frame": run_hub_first_frame, "contrast-hub": run_contrast_hub, "contrast-pages": run_contrast_pages, "theme": run_theme,
+         "theme-play": run_theme_play, "contrast-hub-dark": lambda b, u: run_contrast_hub(b, u, "dark"),
+         "contrast-pages-dark": lambda b, u: run_contrast_pages(b, u, "dark"), "activation": run_activation, "strips": run_strips, "touches": run_touches,
+         "early": run_early, "fingers": run_fingers, "strokes": run_strokes, "version-bump": lambda b, _: run_version_bump(b)}
+PARTS = [*PLAIN, *PAGES]
+SLOW = ["pool", "bricks", "hub-grid", "early"]  # these begin first, so that the end does not wait for one of them
+
+
+def run_all():
+    """Each part in a process of its own, a few at the same time: most of a part is waiting. What they say comes in the order of PARTS."""
+    def one(name):
+        r = subprocess.run([sys.executable, __file__, "--only", name, *(["--max-age", str(MAX_AGE)] if MAX_AGE is not None else [])],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        return r.returncode, r.stdout
+    with ThreadPoolExecutor(max(2, os.cpu_count() or 2)) as pool:
+        jobs = {name: pool.submit(one, name) for name in sorted(PARTS, key=lambda n: n not in SLOW)}
+    for name in PARTS:
+        code, said = jobs[name].result()
+        lines = said.rstrip("\n").split("\n")
+        fails = [line[5:] for line in lines if line.startswith("FAIL ")]
+        print("\n".join(line for line in lines if line and not re.fullmatch(r"\d+ failure\(s\)", line)))
+        # A part that stopped, or that checked nothing, is a failure too.
+        FAILS.extend(fails or ([f"part {name} ended with {code}"] if code or not any(line.startswith("PASS ") for line in lines) else []))
+
+
 def main():
     global MAX_AGE
     if "--max-age" in sys.argv:
         MAX_AGE = int(sys.argv[sys.argv.index("--max-age") + 1])
         print(f"serving with Cache-Control: max-age={MAX_AGE}")
     OUT.mkdir(parents=True, exist_ok=True)
-    # --only a,b runs just the named parts (for a quick look while working; the full run is the check).
-    only = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
-    want = lambda name: only is None or name in only
-    for name, fn in (("static", static_checks), ("android", android_checks), ("bricks-sim", run_node_sim), ("pool-sim", run_pool_sim),
-                     ("haptics-native", run_haptics_native)):
-        if want(name):
-            fn()
-    httpd, base = serve(ROOT)
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
-        if want("viewport"):
-            for w, h, dpr in FULL:
-                run_viewport(browser, base, w, h)
-        if want("layout"):
-            for w, h, dpr in LAYOUT_ONLY:
-                run_layout_only(browser, base, w, h, dpr)
-        for name, fn in (("resize", run_resize), ("hub-grid", run_hub_grid), ("bricks", run_bricks), ("scene", run_scene), ("scene-dark", run_scene_dark),
-                         ("pool", run_pool), ("hub-life", run_hub_life), ("hub-first-frame", run_hub_first_frame), ("contrast-hub", run_contrast_hub), ("contrast-pages", run_contrast_pages),
-                         ("theme", run_theme), ("theme-play", run_theme_play), ("contrast-hub-dark", lambda b, u: run_contrast_hub(b, u, "dark")),
-                         ("contrast-pages-dark", lambda b, u: run_contrast_pages(b, u, "dark")),
-                         ("activation", run_activation), ("strips", run_strips), ("touches", run_touches), ("early", run_early), ("fingers", run_fingers), ("strokes", run_strokes)):
-            if want(name):
-                fn(browser, base)
-        if want("version-bump"):
-            run_version_bump(browser)
-        browser.close()
-    httpd.shutdown()
+    # --only a,b runs just the named parts, one after the other (for a quick look while working; the full run is the check).
+    if "--only" in sys.argv:
+        only = sys.argv[sys.argv.index("--only") + 1].split(",")
+        if set(only) - set(PARTS):
+            sys.exit(f"no such part: {', '.join(sorted(set(only) - set(PARTS)))}. The parts: {', '.join(PARTS)}")
+        for name in PLAIN:
+            if name in only:
+                PLAIN[name]()
+        if set(only) & set(PAGES):
+            httpd, base = serve(ROOT)
+            with sync_playwright() as p:
+                browser = p.chromium.launch()
+                for name in PAGES:
+                    if name in only:
+                        PAGES[name](browser, base)
+                browser.close()
+            httpd.shutdown()
+    else:
+        run_all()
     print(f"\n{len(FAILS)} failure(s)")
+    for f in FAILS:
+        print(f"  {f}")
     sys.exit(1 if FAILS else 0)
 
 
