@@ -11,7 +11,7 @@ why = "My phone had nothing on it that wasn't a feed. Over 15 years of designing
 summary = "Two endless one-thumb games with no points, no lives and nothing to chase."
 status = "building"
 started = 2026-11-25
-updated = 2026-12-24
+updated = 2026-12-25
 
 [links]
 live = "https://apcanario.github.io/4rk4d3/"
@@ -25,7 +25,8 @@ stack = "Plain HTML, CSS and JavaScript on a pixel canvas. No build step, no dep
 result = "Two small endless games on my phone, Bricks and a beach pool table. One thumb, no points, no lives, no sound, nothing saved. Nothing on the screen but the game."
 use = "I pick it up when I'm feeling overwhelmed and just want to fidget for a bit and get away from the real world. If something comes up and I lift my finger, the game pauses and I can go back to it. There are no points and no lives, so there's no pressure. Two minutes, drop it, and move on to something else."
 learned = "With AI I had five games within two days of having the idea, and by then I was overthinking it. So I went back to just one, Bricks, and added Pool."
-next = "I still have to judge Pool on my phone: the pull, the break, how long the balls roll and the pocket size."
+# Placeholder, 25 Dec 2026: the fact is corrected (Pedro on Pool: "All feels right"); the words are not his yet.
+next = "I judged Pool on my phone: all feels right. Next is Google Play, and it starts with a closed test."
 
 [[stats]]
 value = "13 min"

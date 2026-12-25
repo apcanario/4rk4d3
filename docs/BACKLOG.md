@@ -82,20 +82,6 @@ Minutes: 5
 
 Not needed for the first upload to Google Play: `android.yml` signs with the `RLX_` names (`docs/play/README.md`, step 3). It is needed for a release pull request.
 
-### 34-privacy-policy-inside-the-app · Privacy policy inside the app (S · needs Pedro)
-
-Google Play, User Data policy, read on 2026-12-25 (answer 10144311): "All apps must post a privacy policy link in the designated field within Play Console, and a privacy policy link or text within the app itself." Answer 9859455 says it for an app that collects nothing: also then, inside the app. rlx has none, and a hard rule of the README is that there is no text.
-
-Proposal: a static Android shortcut on the launcher icon, which opens the page as a file inside the app. The hub and the games do not change, and no internet permission is needed. Not known: if Google takes a shortcut as "within the app". The other choice: upload without it and wait for what Google says.
-
-#### For Pedro
-Device: phone
-App: this chat
-Button: answer
-Paste: yes, or no
-You see: nothing changes in the games
-Minutes: 1
-
 ### 35-google-play-account-closed-test-production · Google Play: account, closed test, production (M · needs Pedro)
 
 All that does not need Pedro is ready (row RLX-9). His steps, in order, are in `docs/play/README.md`. The longest part is the test: 12 testers or more for 14 days.
@@ -115,6 +101,14 @@ Minutes: 60 (a guess, without the 14 days)
 Found on 2026-12-25 (RLX-9). On a screen wider than a phone (a tablet upright, 800 x 1280; an open foldable, 673 x 841; anything on its side) the pockets of Pool go on as blue bands to the edge of the screen. Bricks and the hub look right there. The game plays well; it is only the look, so it waits for a word of Pedro. The app now says that it is a game, so Android keeps it upright also on large screens, which leaves tablets upright and open foldables.
 
 ## Done
+
+### 34-privacy-policy-inside-the-app · Privacy policy inside the app (S · closed 2026-12-25)
+
+Google Play, User Data policy, read on 2026-12-25 (answer 10144311): "All apps must post a privacy policy link in the designated field within Play Console, and a privacy policy link or text within the app itself." Answer 9859455 says it for an app that collects nothing: also then, inside the app. rlx has none, and a hard rule of the README is that there is no text.
+
+Proposal: a static Android shortcut on the launcher icon, which opens the page as a file inside the app. The hub and the games do not change, and no internet permission is needed. Not known: if Google takes a shortcut as "within the app". The other choice: upload without it and wait for what Google says.
+
+Pedro, 25 December 2026: yes. Built on the same day: `PrivacyActivity`, `res/xml/shortcuts.xml`, the words in `res/values/privacy.xml` and `res/values-pt/privacy.xml`, a placeholder of his text. If Google does not count the long press as "inside the app", the next step is a small icon in the hub.
 
 ### 33-speed-the-check-of-a-pull-request-and-the-first · Speed: the check of a pull request, and the first load of a game (S · closed 2026-12-25)
 

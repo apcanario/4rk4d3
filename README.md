@@ -7,7 +7,7 @@ v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is
 ## Hard rules
 
 - Android only, portrait, one thumb. Vanilla HTML, CSS and JS, ES modules, no dependencies, no build step.
-- Full screen. No text, number, button or HUD anywhere, the hub included. No points. No sound. Haptics always on. No settings.
+- Full screen. No text, number, button or HUD anywhere, the hub included. No points. No sound. Haptics always on. No settings. One page of text, outside the games and in the Android app only: the privacy policy, by a long press on the icon (Google Play asks for it; Pedro, 25 December 2026).
 - Nothing is stored. Opening a game always starts it fresh.
 - Home is the Android back gesture. A touch that begins within 24 CSS px of a side edge is ignored.
 - No fail state. When a game ends it just starts again.

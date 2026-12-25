@@ -14,7 +14,8 @@ Models that ran: one cloud session and one fresh reader (not named here: no mode
 Pedro, on question cards of 25 December 2026: "Does an app go on Google Play now?": "rlx first". "Does Pool feel right under your thumb?": "All feels right". "Is the moving home screen of rlx right?": "Right, keep it".
 
 - **What was there:** target Android 16 (API 36), which Play asks of a new app since 31 August 2026; version 2.0; an adaptive icon with a monochrome layer; the one permission, vibration; no native library in the Capacitor package or in the code of the app, so the 16 KB rule should ask nothing (the bundle was not looked into). `android.yml` builds a signed bundle on each push to `main` (run 31: success, 2.8 MB), so the upload key exists.
-- **Found:** Google wants a privacy policy link or text inside each app, also one that collects nothing. rlx has none, and "no text" is a hard rule: row 34 asks Pedro.
+- **Found:** Google wants a privacy policy link or text inside each app, also one that collects nothing. rlx had none, and "no text" is a hard rule. Pedro, asked on the same day, said yes to an entry by a long press on the icon (row 34).
+- **The privacy page in the app:** a static Android shortcut opens `PrivacyActivity`, a short text in English and Portuguese, a placeholder of his words. No WebView, no request; it follows dark mode and the text size of the system. The hub and the games do not change. The README rule names this one exception. `tests/check.py` holds the way from the icon to the page and the two languages; it says "two activities" where it said one. `PrivacyActivity.java` compiles here against the classes of Android 16 (Robolectric, Maven Central), and each `android:` attribute used is a public one there; the resources were not built.
 - **The Android manifest,** two lines: the app says that it is a game, for since Android 16 only a game may keep to portrait on a screen of 600 dp or more; and the WebView sends no diagnostic data to Google, so that "nothing is sent" is true with no "but". `tests/check.py` holds both.
 - **The privacy page** named "a block lands", from a game that is gone. Repaired. New, for Google asks for it: who makes the app, how long data is kept, how to delete it (there is none).
 - **The listing** in English and Portuguese of Portugal, in `fastlane/metadata/android/`, where `release.yml` would read it. The old text and pictures named four and five games. `tests/check.py` counts title, short and full text in both languages (before: the short text in one).
@@ -25,11 +26,11 @@ Pedro, on question cards of 25 December 2026: "Does an app go on Google Play now
 - **Found, not changed:** on a tablet or an open foldable the pockets of Pool run on to the sides as blue bands (row 36). A phone does not have it.
 - Closed with the answers: rows 10 to 13, 16 and 19; and 18 with this work. The question about the home screen did not name the dark mode (row 16) or the battery (row 19); both rows say so.
 
-Rejected: to build the privacy shortcut without a word of Pedro (a hard rule of the README); to start the Android workflow from this branch (it reads the signing secrets); the shared media kit for the pictures (it cannot hold the chance of Pool, and its repo is not in reach here).
+Rejected: to start the Android workflow from this branch (it reads the signing secrets); the shared media kit for the pictures (it cannot hold the chance of Pool, and its repo is not in reach here).
 
 Ruling: target age 18 and over, as a proposal (cost if wrong: one form).
 
-Not verified: the Android build of the two new lines of the manifest (Google's SDK host is refused here; the first run of `android.yml` on `main` says it); the signed bundle from the inside; an emulator; a phone; the screens of the Play Console.
+Not verified: the Android build of the privacy page and of the new lines of the manifest (Google's SDK host is refused here; the first run of `android.yml` on `main` says it); the signed bundle from the inside; an emulator; a phone; the screens of the Play Console.
 
 ## 2026-12-25: the engines of the toolkit, taken again (restructure run, row RLX-6)
 

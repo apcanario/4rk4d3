@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="privacy_title">Política de privacidade</string>
+    <string name="privacy_text">O rlx não recolhe nada sobre ti. Não tem conta, anúncios nem rastreio, e não partilha nada com ninguém.\n\nA aplicação não pode usar a internet: não pede essa permissão. A única permissão é a vibração, para os toques curtos que sentes enquanto jogas.\n\nNão fica guardada nenhuma pontuação, definição ou jogo. O Android e as peças com que a aplicação é feita guardam alguns ficheiros técnicos no telemóvel, sem nada sobre ti. Desaparecem quando removes a aplicação. Não há dados para guardar, proteger ou apagar.\n\nO rlx é feito pelo programador apcanario.\nPerguntas: pedro.canario.92@gmail.com\n\n25 de dezembro de 2026</string>
+</resources>
