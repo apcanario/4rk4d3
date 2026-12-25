@@ -27,3 +27,6 @@ Dated lines from build chats: who said what, what was cut, what went wrong and w
 - 2026-12-24: the strip above and under the picture of Pool lines up with it now (row 29, the shared module `stage` at a newer commit). 34 of 34 planted faults are found (`tests/front/plants.mjs`).
 - 2026-12-24: a fault was looked for and is not there. In the toolkit a quick stroke took the next tap away. Here the browser drops that tap's click too (237 of 240), but the app never listens to a click: no tap was lost, so no code changed for it and only a test was kept (row 30).
 - 2026-12-24: the same fresh player found a tap that was lost for another reason: a double tap on a card, back, and the home screen was deaf until a new load. That fault was live before (row 31, repaired).
+- 2026-12-25: the check of a change went from 221 s to 98 s on the same machine: its parts waited one after the other and now run side by side. No check was taken out (row 33, `docs/CHANGELOG.md`).
+- 2026-12-25: a game opened on a first visit is there after about 550 ms, before about 1,030 ms (a slow phone, emulated). Its page did not name its files, so each one waited for the one before.
+- 2026-12-25: a leak of memory was seen and was not there: the measuring script itself held on to each game. Measured again, the memory is flat after twenty games.
