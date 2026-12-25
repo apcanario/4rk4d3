@@ -1,48 +1,30 @@
-# rlx: Play Store listing
+# rlx: the store listing
 
-Paste these into the Play Console (Grow users, Store presence, Main store listing). Everything here can be backed by the app as built (PLAN §2, §6f). Fill the one placeholder: CONTACT_EMAIL.
+Proposals, for Pedro to change. Play Console: **Grow users > Store presence > Store listings**; type, category, tags and contact are in **Store settings** beside it. The texts are files of their own, so that you paste a whole file:
 
-## App details
+| Field (limit) | English (en-US, default) | Portuguese (pt-PT) |
+|---|---|---|
+| App name (30) | [title.txt](../../fastlane/metadata/android/en-US/title.txt) | [title.txt](../../fastlane/metadata/android/pt-PT/title.txt) |
+| Short description (80) | [short_description.txt](../../fastlane/metadata/android/en-US/short_description.txt) | [short_description.txt](../../fastlane/metadata/android/pt-PT/short_description.txt) |
+| Full description (4,000) | [full_description.txt](../../fastlane/metadata/android/en-US/full_description.txt) | [full_description.txt](../../fastlane/metadata/android/pt-PT/full_description.txt) |
 
-- App name: rlx
-- Default language: English (United States), en-US
-- App or game: Game
-- Free or paid: Free
-- Category: Games, Casual
-- Tags (pick up to five that Play offers and that fit): Casual, Arcade, Relaxing, Offline, Single player
-- Contact email: CONTACT_EMAIL
-- Website: https://apcanario.github.io/4rk4d3/ (optional)
-- Privacy policy URL: https://apcanario.github.io/4rk4d3/privacy-policy.html
+They are in `fastlane/`, because `release.yml` reads them there if you turn on its upload one day. `tests/check.py` counts the characters. A longer name that also fits: `rlx: calm one-thumb games`.
 
-## Short description (80 characters at most)
+- **Type and price:** Game, Free. **Category:** Casual. **Tags:** those that Play offers and that fit (casual, arcade, offline, single player).
+- **Contact e-mail:** the developer address, public on the page. **Website** (can stay empty): `https://apcanario.github.io/4rk4d3/`
 
-    Four calm one-thumb games. No score, no ads, no accounts. Pick up, put down.
+## Pictures
 
-(76 characters; tests/check.py counts it.)
+From the real app, by `npm run play:shots` (a held clock, so the same picture each time). The same for both languages: there is no text in them.
 
-## Full description (4000 characters at most)
+| Picture | File in `docs/play/` | Alt text, English | Alt text, Portuguese |
+|---|---|---|---|
+| Icon 512 x 512 | `ic-play-512.png` | | |
+| Feature graphic 1024 x 500 | `feature-graphic-1024x500.jpg` | Sunset over the sea with the two game cards, Bricks and Pool | Pôr do sol no mar com os dois jogos, Tijolos e Bilhar |
+| Phone 1 | `screenshots/1-hub.png` | The home screen: two game cards under a sunset | O ecrã inicial: dois jogos sob um pôr do sol |
+| Phone 2 | `screenshots/2-bricks.png` | Bricks: a paddle, a ball and rows of bricks over the sea | Tijolos: uma barra, uma bola e filas de tijolos sobre o mar |
+| Phone 3 | `screenshots/3-pool.png` | Pool: a dotted line shows where the shot goes | Bilhar: uma linha de pontos mostra a direção da tacada |
+| Phone 4 | `screenshots/4-bricks-dark.png` | Bricks in dark mode, with stars and a moon | Tijolos no modo escuro, com estrelas e lua |
+| Phone 5 | `screenshots/5-pool-dark.png` | Pool in dark mode, taking aim after some shots | Bilhar no modo escuro, a apontar depois de algumas tacadas |
 
-    rlx is a small arcade of four calm games you play with one thumb, made for winding down instead of scrolling.
-
-    Bricks: slide the paddle and keep the ball popping bricks. The field refills, so it never ends.
-    Catch: steer a little sailboat to catch shells, starfish and pearls falling from a sunset sky. Tap to send a fish after the spiky ones.
-    Putt: pull back and release to bank a ball off the walls into the hole. Every course is new.
-    Stack: tap to drop each sliding block onto the tower as it sinks slowly into the sea.
-
-    There is nothing to win or lose. No score, no levels, no timers, no lives, no streaks and no notifications. Put it down whenever you like; every game starts fresh.
-
-    As you play, the sunset slowly turns to dusk and the games ease down, so stopping feels natural.
-
-    Light haptic taps, no sound. Pixel art in soft sunset colours.
-
-    No ads. No accounts. No in-app purchases. No data collected, no game or personal data stored, no internet needed.
-
-## Graphics
-
-- App icon: docs/play/ic-play-512.png (512 x 512, 32-bit PNG)
-- Feature graphic: docs/play/feature-graphic-1024x500.jpg (1024 x 500 JPEG)
-- Phone screenshots: docs/play/screenshots/ (1080 x 1920 PNG, 9:16, in this order: hub, Bricks, Catch, Putt, Stack)
-
-## Not claimed, on purpose
-
-No health or wellbeing claim (PLAN §2a: the rules are informed by research, not validated by it). No "best", "#1" or award wording.
+Not claimed, on purpose: no effect on health or mood, no "best", nothing about price.

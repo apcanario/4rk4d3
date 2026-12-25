@@ -1,3 +1,5 @@
+# Since 2026-12-25 the Play pictures come from `npm run play:shots` (tools/play-shots.mjs). The kit is for the lock; its [[screens]]
+# below would write other names (<name>-phone.png) next to them, so do not run media:shots for the store.
 # The shared media kit (apcanario/toolkit media/, commit 577c78dff2d84cd4b6098051275fb0fe9d8b7424) takes the Play phone
 # screenshots. With a clone of it at $TOOLKIT and `pip install playwright==1.66.1`:
 #   npm run media:shots     (writes docs/play/screenshots/<name>-phone.png; the v1 pictures there stay)

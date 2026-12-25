@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "front": "node tests/front/front.mjs",
+    "play:shots": "node tools/play-shots.mjs",
+    "play:walk": "node tests/play-walk.mjs",
     "tokens:check": "node tools/tokens.mjs design/tokens.json shared/tokens.css",
     "gate": "python3 .agent/gate.py run --base origin/main",
     "tokens": "node tools/tokens.mjs design/tokens.json shared/tokens.css --write && node tools/build-tokens-js.mjs",

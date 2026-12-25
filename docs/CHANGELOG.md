@@ -7,6 +7,30 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
+## 2026-12-25: rlx ready for Google Play, as far as it goes without Pedro (restructure run, row RLX-9)
+
+Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). No shipped web file changed, so sw.js stays rlx-v40.
+
+Pedro, on question cards of 25 December 2026: "Does an app go on Google Play now?": "rlx first". "Does Pool feel right under your thumb?": "All feels right". "Is the moving home screen of rlx right?": "Right, keep it".
+
+- **What was there:** target Android 16 (API 36), which Play asks of a new app since 31 August 2026; version 2.0; an adaptive icon with a monochrome layer; the one permission, vibration; no native library in the Capacitor package or in the code of the app, so the 16 KB rule should ask nothing (the bundle was not looked into). `android.yml` builds a signed bundle on each push to `main` (run 31: success, 2.8 MB), so the upload key exists.
+- **Found:** Google wants a privacy policy link or text inside each app, also one that collects nothing. rlx has none, and "no text" is a hard rule: row 34 asks Pedro.
+- **The Android manifest,** two lines: the app says that it is a game, for since Android 16 only a game may keep to portrait on a screen of 600 dp or more; and the WebView sends no diagnostic data to Google, so that "nothing is sent" is true with no "but". `tests/check.py` holds both.
+- **The privacy page** named "a block lands", from a game that is gone. Repaired. New, for Google asks for it: who makes the app, how long data is kept, how to delete it (there is none).
+- **The listing** in English and Portuguese of Portugal, in `fastlane/metadata/android/`, where `release.yml` would read it. The old text and pictures named four and five games. `tests/check.py` counts title, short and full text in both languages (before: the short text in one).
+- **The pictures:** `npm run play:shots`, from the real app on the held clock of `tests/front`: two runs give the same bytes. Five phone screenshots, and a feature graphic that is the hub on a wide screen. The old graphic showed the games that are gone.
+- **The forms:** `docs/play/data-safety.md` with a proof for each claim, `docs/play/content-rating.md`, and `docs/play/README.md`, Pedro's steps in order. `docs/PLAY.md` section 4 points there.
+- **`npm run play:walk`,** new, by hand: the files of the app with no network from the first start, six sizes in light and in dark with text at 200 percent, each turned; then ten real minutes of play. 10.0 minutes: 23 games, bricks went in 59 of 72 strokes, balls rolled after 93 of 99 pulls, 345 requests and each one a file of the app, nothing stored, 464 vibrations to the plugin of the app, memory 1.6 to 1.9 MB, no error. It runs in Chromium: it says nothing about the WebView of a phone.
+- **A fresh reader** found 12 points, all repaired. The worst: the walk could not see that a game stored an `rlx.` key, for the next page takes such a key away; nor that Pool did not shoot; nor text on the canvas. Each of the three, planted, is red now. The others: steps that `docs/play/README.md` left out, sentences on vibration that said more than the code does, and an aim in a picture that put the white ball in a pocket.
+- **Found, not changed:** on a tablet or an open foldable the pockets of Pool run on to the sides as blue bands (row 36). A phone does not have it.
+- Closed with the answers: rows 10 to 13, 16 and 19; and 18 with this work. The question about the home screen did not name the dark mode (row 16) or the battery (row 19); both rows say so.
+
+Rejected: to build the privacy shortcut without a word of Pedro (a hard rule of the README); to start the Android workflow from this branch (it reads the signing secrets); the shared media kit for the pictures (it cannot hold the chance of Pool, and its repo is not in reach here).
+
+Ruling: target age 18 and over, as a proposal (cost if wrong: one form).
+
+Not verified: the Android build of the two new lines of the manifest (Google's SDK host is refused here; the first run of `android.yml` on `main` says it); the signed bundle from the inside; an emulator; a phone; the screens of the Play Console.
+
 ## 2026-12-25: the engines of the toolkit, taken again (restructure run, row RLX-6)
 
 Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). sw.js stays rlx-v40. This work is row 32.

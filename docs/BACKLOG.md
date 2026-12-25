@@ -15,62 +15,6 @@ One file per row in `backlog/`; `python3 .agent/board.py view` makes `docs/BACKL
 
 ## Waiting
 
-### 10-phone-pull-length-for-full-power · Phone: pull length for full power (S · needs Pedro)
-
-Phone: pull length for full power (`pullCapPx` 20 in `games/pool/pool.js`): does 20 logical px (about 53 CSS px) feel like little thumb travel?
-
-Section: Proposed
-
-#### For Pedro
-Device: phone
-App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
-Button: Tap the Pool card
-Paste: nothing
-You see: the cue ball shoots; say: short, right or long
-Minutes: 3
-
-### 11-phone-break-strength-launchspeed-300 · Phone: break strength (launchSpeed 300) (S · needs Pedro)
-
-Phone: break strength (`launchSpeed` 300): does a full pull break the rack hard enough, not too hard?
-
-Section: Proposed
-
-#### For Pedro
-Device: phone
-App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
-Button: Tap the Pool card
-Paste: nothing
-You see: the rack breaks; say: soft, right or hard
-Minutes: 3
-
-### 12-phone-how-long-balls-roll · Phone: how long balls roll (S · needs Pedro)
-
-Phone: how long balls roll (`decel` 38): too long a wait before the next shot, or too short?
-
-Section: Proposed
-
-#### For Pedro
-Device: phone
-App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
-Button: Tap the Pool card
-Paste: nothing
-You see: the balls stop; say: long, right or short
-Minutes: 3
-
-### 13-phone-pocket-size-corner-radius-9-side-radius-8 · Phone: pocket size (corner radius 9, side radius 8) (S · needs Pedro)
-
-Phone: pocket size (corner radius 9, side radius 8): too generous, too tight?
-
-Section: Proposed
-
-#### For Pedro
-Device: phone
-App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
-Button: Tap the Pool card
-Paste: nothing
-You see: balls drop or miss; say: generous, right or tight
-Minutes: 3
-
 ### 14-phone-haptics-told-apart · Phone: haptics told apart (S · needs Pedro)
 
 Phone: haptics told apart (release 10 ms, ball 6, cushion 4, pot 24, new rack 30; the shared 40 ms gate may drop a quiet one after a loud one).
@@ -99,20 +43,6 @@ Paste: nothing
 You see: both games open; say yes or what failed
 Minutes: 3
 
-### 16-phone-dark-on-the-device · Phone: dark on the device (S · needs Pedro)
-
-Phone: dark on the device (Pool's table and pocket rings, the hub, at night).
-
-Section: Proposed
-
-#### For Pedro
-Device: phone
-App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
-Button: Phone dark mode on, then open rlx
-Paste: nothing
-You see: a dark hub and table; say yes or what you cannot see
-Minutes: 3
-
 ### 17-tag-v1-is-missing-the-session-s-proxy-refused-ta · Tag v1 is missing: the session's proxy refused tag pushes and (S · needs Pedro)
 
 Tag `v1` is missing: the session's proxy refused tag pushes and the GitHub API write. Branch `archive/v1` holds the same commit (`b8209ba`). From a computer: `git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bricks, Catch, Putt, Stack, Glide)" b8209ba && git push origin v1`.
@@ -129,20 +59,6 @@ git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bri
 ```
 You see: a line with [new tag] v1
 Minutes: 2
-
-### 19-phone-the-living-hub-hub-life-js-life · Phone: the living hub (hub/life.js, LIFE) (S · needs Pedro)
-
-Phone: the living hub (`hub/life.js`, `LIFE`): pace, too busy or too calm, battery.
-
-Section: Proposed
-
-#### For Pedro
-Device: phone
-App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
-Button: Open rlx and watch
-Paste: nothing
-You see: clouds and a boat move; say: busy, right or calm
-Minutes: 3
 
 ### 20-l10-duplicates-of-the-toolkit · L10 (duplicates of the toolkit) (S · waits for toolkit: the media kit draws from code, seeds Math.random, and checks delta E and edges)
 
@@ -164,13 +80,39 @@ Paste: names ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
 You see: four new ANDROID_ names in the list
 Minutes: 5
 
+Not needed for the first upload to Google Play: `android.yml` signs with the `RLX_` names (`docs/play/README.md`, step 3). It is needed for a release pull request.
+
+### 34-privacy-policy-inside-the-app · Privacy policy inside the app (S · needs Pedro)
+
+Google Play, User Data policy, read on 2026-12-25 (answer 10144311): "All apps must post a privacy policy link in the designated field within Play Console, and a privacy policy link or text within the app itself." Answer 9859455 says it for an app that collects nothing: also then, inside the app. rlx has none, and a hard rule of the README is that there is no text.
+
+Proposal: a static Android shortcut on the launcher icon, which opens the page as a file inside the app. The hub and the games do not change, and no internet permission is needed. Not known: if Google takes a shortcut as "within the app". The other choice: upload without it and wait for what Google says.
+
+#### For Pedro
+Device: phone
+App: this chat
+Button: answer
+Paste: yes, or no
+You see: nothing changes in the games
+Minutes: 1
+
+### 35-google-play-account-closed-test-production · Google Play: account, closed test, production (M · needs Pedro)
+
+All that does not need Pedro is ready (row RLX-9). His steps, in order, are in `docs/play/README.md`. The longest part is the test: 12 testers or more for 14 days.
+
+#### For Pedro
+Device: laptop, and the phone for one check
+App: https://play.google.com/apps/publish/signup
+Button: as docs/play/README.md says
+Paste: the texts that docs/play/listing.md names
+You see: the Play Console with the app rlx
+Minutes: 60 (a guess, without the 14 days)
+
 ## Inbox
 
-### 18-play-listing-docs-play-screenshots-and-listing-t · Play listing: docs/play/ screenshots and listing text name five
+### 36-pool-on-a-wide-screen-the-pockets-run-on-to-the · Pool on a wide screen: the pockets run on to the sides
 
-Play listing: `docs/play/` screenshots and listing text name five games and are stale. Not redone (the Play account is on hold).
-
-Section: Proposed
+Found on 2026-12-25 (RLX-9). On a screen wider than a phone (a tablet upright, 800 x 1280; an open foldable, 673 x 841; anything on its side) the pockets of Pool go on as blue bands to the edge of the screen. Bricks and the hub look right there. The game plays well; it is only the look, so it waits for a word of Pedro. The app now says that it is a game, so Android keeps it upright also on large screens, which leaves tablets upright and open foldables.
 
 ## Done
 
@@ -245,6 +187,110 @@ Done 2026-12-23: the ruleset `guard-main` is active on `main` (read from the Git
 ### 21-release-page-ready-line · The release check needs the line: release: page ready (S · closed 2026-12-24)
 
 The check `release-smoke` of a release pull request fails unless the app says `console.log('release: page ready')` when the hub is first drawn (toolkit `release/README.md`). Put it in `hub/main.js` (the hub's script since RLX-1), bump `sw.js` VERSION. No release pull request passes before this.
+
+### 19-phone-the-living-hub-hub-life-js-life · Phone: the living hub (hub/life.js, LIFE) (S · closed 2026-12-25)
+
+Phone: the living hub (`hub/life.js`, `LIFE`): pace, too busy or too calm, battery.
+
+Section: Proposed
+
+#### For Pedro
+Device: phone
+App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
+Button: Open rlx and watch
+Paste: nothing
+You see: clouds and a boat move; say: busy, right or calm
+Minutes: 3
+
+Pedro, 25 December 2026, on the question "Is the moving home screen of rlx right?": "Right, keep it". The values stay. The battery was not in the question and is not answered.
+
+### 18-play-listing-docs-play-screenshots-and-listing-t · Play listing: docs/play/ screenshots and listing text name five (S · closed 2026-12-25)
+
+Play listing: `docs/play/` screenshots and listing text name five games and are stale. Not redone (the Play account is on hold).
+
+Section: Proposed
+
+Pedro, 25 December 2026, on the question "Does an app go on Google Play now?": "rlx first". Done with row RLX-9: docs/CHANGELOG.md, 2026-12-25.
+
+### 16-phone-dark-on-the-device · Phone: dark on the device (S · closed 2026-12-25)
+
+Phone: dark on the device (Pool's table and pocket rings, the hub, at night).
+
+Section: Proposed
+
+#### For Pedro
+Device: phone
+App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
+Button: Phone dark mode on, then open rlx
+Paste: nothing
+You see: a dark hub and table; say yes or what you cannot see
+Minutes: 3
+
+Pedro, 25 December 2026, on the question "Is the moving home screen of rlx right?": "Right, keep it". Closed with that answer. The question did not name the dark mode; if something is hard to see at night, open a new row.
+
+### 13-phone-pocket-size-corner-radius-9-side-radius-8 · Phone: pocket size (corner radius 9, side radius 8) (S · closed 2026-12-25)
+
+Phone: pocket size (corner radius 9, side radius 8): too generous, too tight?
+
+Section: Proposed
+
+#### For Pedro
+Device: phone
+App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
+Button: Tap the Pool card
+Paste: nothing
+You see: balls drop or miss; say: generous, right or tight
+Minutes: 3
+
+Pedro, 25 December 2026, on the question "Does Pool feel right under your thumb?": "All feels right". The value stays.
+
+### 12-phone-how-long-balls-roll · Phone: how long balls roll (S · closed 2026-12-25)
+
+Phone: how long balls roll (`decel` 38): too long a wait before the next shot, or too short?
+
+Section: Proposed
+
+#### For Pedro
+Device: phone
+App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
+Button: Tap the Pool card
+Paste: nothing
+You see: the balls stop; say: long, right or short
+Minutes: 3
+
+Pedro, 25 December 2026, on the question "Does Pool feel right under your thumb?": "All feels right". The value stays.
+
+### 11-phone-break-strength-launchspeed-300 · Phone: break strength (launchSpeed 300) (S · closed 2026-12-25)
+
+Phone: break strength (`launchSpeed` 300): does a full pull break the rack hard enough, not too hard?
+
+Section: Proposed
+
+#### For Pedro
+Device: phone
+App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
+Button: Tap the Pool card
+Paste: nothing
+You see: the rack breaks; say: soft, right or hard
+Minutes: 3
+
+Pedro, 25 December 2026, on the question "Does Pool feel right under your thumb?": "All feels right". The value stays.
+
+### 10-phone-pull-length-for-full-power · Phone: pull length for full power (S · closed 2026-12-25)
+
+Phone: pull length for full power (`pullCapPx` 20 in `games/pool/pool.js`): does 20 logical px (about 53 CSS px) feel like little thumb travel?
+
+Section: Proposed
+
+#### For Pedro
+Device: phone
+App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
+Button: Tap the Pool card
+Paste: nothing
+You see: the cue ball shoots; say: short, right or long
+Minutes: 3
+
+Pedro, 25 December 2026, on the question "Does Pool feel right under your thumb?": "All feels right". The value stays.
 
 ### 09-bug-hub-life-js-throws-when-the-first-frame-time · Bug: hub/life.js throws when the first frame time is earlier (S)
 

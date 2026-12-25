@@ -1803,6 +1803,9 @@ def android_checks():
           f"the manifest asks for VIBRATE only and removes INTERNET (kept {kept}, removed {removed})")
     check('android:usesCleartextTraffic="false"' in man and "networkSecurityConfig" not in man, "no cleartext traffic")
     check('android:screenOrientation="portrait"' in man and man.count("<activity") == 1, "one activity, portrait")
+    # From Android 16 a screen of 600 dp or more keeps portrait only for a game; the WebView's diagnostic data goes to Google unless the app says no.
+    check('android:appCategory="game"' in man and re.search(r'android\.webkit\.WebView\.MetricsOptOut"\s+android:value="true"', man) is not None,
+          "the app says that it is a game, and the WebView sends no diagnostic data")
     check('android:allowBackup="false"' in man and "<provider" not in man, "no backup, no FileProvider")
     styles = (app / "android" / "app" / "src" / "main" / "res" / "values" / "styles.xml").read_text()
     check("shortEdges" in styles and "rlx_blank" in styles and "@color/rlx_sky" in styles,
@@ -1897,9 +1900,11 @@ def android_checks():
           "tools/android-smoke.sh takes the back mode: the key, or gesture navigation and an edge swipe, for all three backs")
     # Store docs.
     play = ROOT / "docs" / "play"
-    listing = (play / "listing.md").read_text()
-    short = re.search(r"## Short description[^\n]*\n\n    (.+)\n", listing).group(1)
-    check(len(short) <= 80, f"short description {len(short)} characters (at most 80): {short!r}")
+    texts = ROOT / "fastlane" / "metadata" / "android"
+    for locale in ("en-US", "pt-PT"):
+        long = {n: len((texts / locale / f"{n}.txt").read_text().strip()) for n in ("title", "short_description", "full_description")}
+        check(0 < long["title"] <= 30 and 0 < long["short_description"] <= 80 and 0 < long["full_description"] <= 4000,
+              f"the Play texts in {locale}: title at most 30 characters, short 80, full 4000 {long}")
     check((ROOT / "privacy-policy.html").read_bytes() == (play / "privacy-policy.html").read_bytes(),
           "privacy-policy.html (served by Pages) and docs/play/privacy-policy.html are the same")
     pp = (ROOT / "privacy-policy.html").read_text()

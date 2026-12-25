@@ -23,10 +23,10 @@ v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is
 - `games/pool/`: Pool (`pool.js` drawing, thumb, haptics, `CONFIG`; `sim.js` simulation, no DOM).
 - `manifest.webmanifest`, `sw.js` (cache-first service worker; `FILES` lists every shipped file), `icons/`.
 - `android-app/`: the Capacitor shell with these files bundled (`tools/build-www.mjs` copies `sw.js` FILES). Build and release: `docs/PLAY.md`; CI: `.github/workflows/android.yml`.
-- `docs/play/`, `docs/social/`, `privacy-policy.html`: store listing and teasers (the Play screenshots and text are still v1).
+- `docs/play/`, `fastlane/metadata/`, `privacy-policy.html`: Google Play: `docs/play/README.md` is the way to the store, step by step; the texts of the listing are in `fastlane/`. `docs/social/`: teasers (still v1).
 - `tools/`, `tests/`: helper scripts and tests, not shipped.
 - `.agent/`, `scripts/`, `backlog/`, `marketing/`, `requirements.txt`: the shared pipeline and releases (`apcanario/toolkit`), not shipped. GitHub Pages serves them as files; the service worker does not cache them.
-- `media.toml`, `media.lock`, `package.json`: the shared media kit (`apcanario/toolkit` `media/`), not shipped. With a clone at `$TOOLKIT`: `npm run media:shots` takes the Play phone screenshots (hub, Bricks, Pool), `media:check` checks the pictures against the lock, `media:lock` writes it again. Pool's colours and sand specks are random, so its picture differs between runs.
+- `media.toml`, `media.lock`, `package.json`: the shared media kit (`apcanario/toolkit` `media/`), not shipped. The Play pictures come from `npm run play:shots` (`tools/play-shots.mjs`, on the held clock of `tests/front`, the same each time), not from the kit's `media:shots`. With a clone at `$TOOLKIT`: `media:check` checks the pictures against the lock, `media:lock` writes it again.
 
 All paths are relative, so the site works at a domain root or under `/4rk4d3/`.
 
@@ -56,6 +56,7 @@ Record everything: every session and every change to this repo gets a docs/CHANG
     node tests/types.test.mjs       # the loose type check of the toolkit (npm ci first)
     node tests/android-smoke.mjs    # the emulator walk (tools/android-smoke.sh) on a stand-in phone, no emulator
     python3 tests/check.py          # headless Chromium (Playwright, requirements.txt); its parts run side by side; --only a,b runs named parts
+    npm run play:walk               # by hand, before an upload to Play: ten minutes of real play with no network, many sizes, large text
     npm run front                   # the app on a held clock against the record of main (npm ci first); tests/front/README.md
 
 Screenshots go to `tests/out/` (ignored by git).
