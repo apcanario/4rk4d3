@@ -7,6 +7,20 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
 
+## 2026-12-25: the engines of the toolkit, taken again (restructure run, row RLX-6)
+
+Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). sw.js stays rlx-v40. This work is row 32.
+
+- **The lock names the toolkit at fd3a7d7** (before: 81103dd). Of `engines/` only `storage` changed between the two, and rlx stores nothing, so it does not use it. `haptics.js`, `haptics-native.js`, `random.js`, `stage.js` and `LICENSE` are the same to the byte. The one line that changed is `commit` in `engines/lock.json`; `take.py` of the toolkit wrote it.
+- The three points of "When an app takes the new version" in the toolkit's changelog are all about `storage`: nothing to do here.
+- **No new cache name.** No file of `FILES` in `sw.js` changed, and a new name makes each phone load all files again for nothing. Step 7 of row 32 asked for one; the rule in the README is for a changed shipped file.
+- That commit is in a branch of the toolkit, pull request 96, and not in its `main` yet. This change goes to `main` only after it.
+- Checks: `take.py --check engines` and `tests/taken.mjs`: each file is the one of the lock. `sh tests/all.sh`: 0 failures. `npm run front`: equal to the record (48 runs, 43,892 frames, 286 pictures, 1,701 vibrations). `npm run front -- plant`: 34 planted faults found, 0 not found.
+
+Ruling: take the commit although no engine changed, for the row is done when the lock names it (cost if wrong: one line in `engines/lock.json`).
+
+Not verified: a phone, Safari, the Android app, the live site. No shipped file changed.
+
 ## 2026-12-25: a faster check, and a faster first load of a game (restructure run, row RLX-5)
 
 Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). sw.js rlx-v39 to rlx-v40. Rows 26, 27, 29 and 31 were closed before this session, and no other row was ready for an agent. This work is row 33.

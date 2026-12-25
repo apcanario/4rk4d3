@@ -2,7 +2,7 @@
 id: 32-take-the-engines-of-the-toolkit-again-when-they
 type: code
 size: S
-state: waiting
+state: done
 blocked_by: []
 touches: engines/
 needs_pedro:
@@ -10,7 +10,8 @@ place:
 model:
 done_when: the lock names the new commit, and sh tests/all.sh passes
 claim:
-waits_for: toolkit: a newer version of the engines random, haptics, haptics-native or stage is in main
+closed: 2026-12-25
+waits_for:
 ---
 
 # Take the engines of the toolkit again when they change
@@ -25,3 +26,5 @@ Steps, when that changes:
 5. `npm run front`. Equal: done. Different: read each run that differs; only a wanted change makes the record again (`tests/front/README.md`).
 6. `npm run front -- plant`: each planted fault is found.
 7. `tools/bump-sw-version.sh`, `sh tests/all.sh`, the changelog.
+
+Done on 2026-12-25 (RLX-6): taken at fd3a7d7. Between 81103dd and that commit only the engine `storage` changed, and rlx does not use it. The four engines and the licence are the same to the byte, so only the commit in `engines/lock.json` is new. Step 4: no new file. Step 7: no new cache name, for no shipped file changed. The numbers are in docs/CHANGELOG.md.

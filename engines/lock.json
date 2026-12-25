@@ -1,7 +1,7 @@
 {
   "repo": "apcanario/toolkit",
   "path": "engines",
-  "commit": "81103dd7d02f8e1077ce9aafa629f12070bac846",
+  "commit": "fd3a7d7aba01f6e767a9c706876d487902e5adcc",
   "files": {
     "haptics.js": "ca24d886bc900e884403dc5b447230298e15c4558d4e665664ba553604c6c444",
     "haptics-native.js": "ea609728729f5ba39cb99a3efa6881c7f888b37a045aacfb6acf6bd7081b7cd9",
