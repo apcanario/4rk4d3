@@ -13,7 +13,8 @@ Models that ran: one cloud session and one fresh reader (not named here: no mode
 
 - **The check** (`sh tests/all.sh`), same machine with 4 processors: 221 s before, 98 s now. `tests/check.py` was 185 s of it and waited most of that time. Its parts now run side by side, each in a process of its own, one for each processor: 60 s. The same 1,110 checks, and one new; what they say comes in the same order. `--only` runs the named parts one after the other, as before. The part `pool` is two parts now, `pool` and `pool-dark`.
 - 6 and 8 parts at the same time also passed (49 s and 43 s; the one red line named the temporary copy of the script). Not taken: some tests judge real time, and a machine of GitHub is less quiet than this one.
-- Two holes in the runner are closed: a wrong name after `--only` ran nothing and was green; a part that stops, or that checks nothing, is a failure with its name. Tried with three planted faults: all three red.
+- A hole is closed: a wrong name after `--only` ran nothing and was green. A part that stops before its end, checks nothing, or hangs for 10 minutes is a failure with its name. Tried with planted faults of each kind: all red.
+- **A fresh reader** compared both versions of the script (the same checks, in the same order) and ran the new one 7 times, also on 2 processors: no red line. Repaired after its report: a part that left early without an error was green, a hang had no limit, and the new test of the modules did not see each way to write an import.
 - **The first load of a game.** The game pages did not name their modules, so each file waited for the one before it. Now they do, as the hub does since RLX-1. HTTP/2, gzip, 150 ms for each answer, processor 4 times slower, middle of 4, old and new in turns:
 
 | First visit | Before | Now |

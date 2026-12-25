@@ -602,7 +602,8 @@ def static_checks():
     def modules(f, seen):
         if f not in seen:
             seen.add(f)
-            for m in re.findall(r"^(?:import|export)\b[^;]*?['\"](\.[^'\"]+)['\"];", (ROOT / f).read_text(), flags=re.M):
+            code = re.sub(r"/\*.*?\*/|//[^\n]*", "", (ROOT / f).read_text(), flags=re.S)
+            for m in re.findall(r"\b(?:from|import)\s*\(?\s*['\"]([^'\"]+)['\"]", code):
                 modules(os.path.normpath(os.path.join(os.path.dirname(f), m)), seen)
         return seen
 
@@ -2822,24 +2823,32 @@ PAGES = {"viewport": run_viewports, "layout": run_layouts, "resize": run_resize,
          "contrast-pages-dark": lambda b, u: run_contrast_pages(b, u, "dark"), "activation": run_activation, "strips": run_strips, "touches": run_touches,
          "early": run_early, "fingers": run_fingers, "strokes": run_strokes, "version-bump": lambda b, _: run_version_bump(b)}
 PARTS = [*PLAIN, *PAGES]
+PART_LIMIT_S = 600  # this only ends a hang: the longest part takes about 40 s
 SLOW = ["pool", "bricks", "hub-grid", "early"]  # these begin first, so that the end does not wait for one of them
 
 
 def run_all():
     """Each part in a process of its own, a few at the same time: most of a part is waiting. What they say comes in the order of PARTS."""
     def one(name):
-        r = subprocess.run([sys.executable, __file__, "--only", name, *(["--max-age", str(MAX_AGE)] if MAX_AGE is not None else [])],
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        return r.returncode, r.stdout
+        try:
+            r = subprocess.run([sys.executable, __file__, "--only", name, *(["--max-age", str(MAX_AGE)] if MAX_AGE is not None else [])],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=PART_LIMIT_S)
+            return r.returncode, r.stdout
+        except subprocess.TimeoutExpired as e:
+            return f"no end after {PART_LIMIT_S} s", (e.stdout or b"").decode(errors="replace")
     with ThreadPoolExecutor(max(2, os.cpu_count() or 2)) as pool:
         jobs = {name: pool.submit(one, name) for name in sorted(PARTS, key=lambda n: n not in SLOW)}
     for name in PARTS:
         code, said = jobs[name].result()
-        lines = said.rstrip("\n").split("\n")
+        lines = [line for line in said.split("\n") if line]
         fails = [line[5:] for line in lines if line.startswith("FAIL ")]
-        print("\n".join(line for line in lines if line and not re.fullmatch(r"\d+ failure\(s\)", line)))
-        # A part that stopped, or that checked nothing, is a failure too.
-        FAILS.extend(fails or ([f"part {name} ended with {code}"] if code or not any(line.startswith("PASS ") for line in lines) else []))
+        # The count is the last line of a part that came to its end: without it, some checks did not run.
+        ended = bool(lines and re.fullmatch(r"\d+ failure\(s\)", lines[-1]))
+        print("\n".join(lines[:-1] if ended else lines))
+        FAILS.extend(fails)
+        if not ended or not any(line.startswith("PASS ") for line in lines) or (code and not fails):
+            FAILS.append(f"part {name} stopped, or checked nothing ({code})")
+    print(f"\n{len(FAILS)} failure(s)" + "".join(f"\n  {f}" for f in FAILS))
 
 
 def main():
@@ -2865,11 +2874,9 @@ def main():
                         PAGES[name](browser, base)
                 browser.close()
             httpd.shutdown()
+        print(f"\n{len(FAILS)} failure(s)")
     else:
         run_all()
-    print(f"\n{len(FAILS)} failure(s)")
-    for f in FAILS:
-        print(f"  {f}")
     sys.exit(1 if FAILS else 0)
 
 

@@ -1,6 +1,6 @@
 rlx: a faster check, and a faster first load of a game (RLX-5): DONE
 Ran in: C-cloud
-Did: the parts of `tests/check.py` run side by side; the game pages name their modules; two holes in the runner closed (row 33). Rows 26, 27, 29 and 31 were closed before.
+Did: the parts of `tests/check.py` run side by side; the game pages name their modules; a wrong part name is red now (row 33). Rows 26, 27, 29 and 31 were closed before.
 Evidence: docs/CHANGELOG.md, 2026-12-25, RLX-5, with the numbers before and after; `sh tests/all.sh`: 98 s, before 221 s; `npm run front` equal.
 Not verified: a phone, an emulator, the Android build; the live site; the frames in a second on a real screen.
 Rulings: one part of the check for each processor. No look, word, sound, play value or stored thing changed.
