@@ -30,3 +30,4 @@ Dated lines from build chats: who said what, what was cut, what went wrong and w
 - 2026-12-25: the check of a change went from 221 s to 98 s on the same machine: its parts waited one after the other and now run side by side. No check was taken out (row 33, `docs/CHANGELOG.md`).
 - 2026-12-25: a game opened on a first visit is there after about 550 ms, before about 1,030 ms (a slow phone, emulated). Its page did not name its files, so each one waited for the one before.
 - 2026-12-25: a leak of memory was seen and was not there: the measuring script itself held on to each game. Measured again, the memory is flat after twenty games.
+- 2026-12-25: the shared modules were taken again from the toolkit at a newer commit. The four that the app uses had not changed, so only the commit in the lock is new (row 32, `engines/lock.json`).
