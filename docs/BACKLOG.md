@@ -94,12 +94,6 @@ Paste: the texts that docs/play/listing.md names
 You see: the Play Console with the app rlx
 Minutes: 60 (a guess, without the 14 days)
 
-## Ready
-
-### 37-icon-and-store-the-new-icon-everywhere-and-the-s · ICON and STORE: the new icon everywhere, and the store pictures again (M)
-
-Pedro chose the drawing on 26 December 2026. The pull request is not merged before his first upload to Google Play.
-
 ## Inbox
 
 ### 36-pool-on-a-wide-screen-the-pockets-run-on-to-the · Pool on a wide screen: the pockets run on to the sides
@@ -107,6 +101,10 @@ Pedro chose the drawing on 26 December 2026. The pull request is not merged befo
 Found on 2026-12-25 (RLX-9). On a screen wider than a phone (a tablet upright, 800 x 1280; an open foldable, 673 x 841; anything on its side) the pockets of Pool go on as blue bands to the edge of the screen. Bricks and the hub look right there. The game plays well; it is only the look, so it waits for a word of Pedro. The app now says that it is a game, so Android keeps it upright also on large screens, which leaves tablets upright and open foldables.
 
 ## Done
+
+### 37-icon-and-store-the-new-icon-everywhere-and-the-s · ICON and STORE: the new icon everywhere, and the store pictures again (M · closed 2026-12-26)
+
+Pedro chose the drawing on 26 December 2026. The pull request is not merged before his first upload to Google Play.
 
 ### 34-privacy-policy-inside-the-app · Privacy policy inside the app (S · closed 2026-12-25)
 

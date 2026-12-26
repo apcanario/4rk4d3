@@ -1956,14 +1956,23 @@ def android_checks():
     pp = (ROOT / "privacy-policy.html").read_text()
     check("<script" not in pp and "http" not in pp.replace("http-equiv", ""), "the privacy policy page loads nothing and has no script")
     icon = Image.open(play / "ic-play-512.png")
-    fg = Image.open(play / "feature-graphic-1024x500.jpg")
-    check(icon.size == (512, 512) and icon.mode in ("RGBA", "RGB") and fg.size == (1024, 500) and fg.format == "JPEG",
-          f"Play icon 512x512 PNG ({icon.mode}), feature graphic 1024x500 JPEG")
-    shots = sorted((play / "screenshots").glob("*.png"))
-    # Play: 2 to 8 phone screenshots, the long side at most twice the short side; ours are 9:16.
-    ok = [p.name for p in shots if Image.open(p).size == (1080, 1920) and Image.open(p).mode == "RGB"
-          and max(Image.open(p).size) <= 2 * min(Image.open(p).size)]
-    check(2 <= len(shots) <= 8 and len(ok) == len(shots), f"2 to 8 phone screenshots, 1080x1920 (9:16) RGB PNG, no alpha {ok}")
+    fg = Image.open(play / "feature-graphic-1024x500.png")
+    check(icon.size == (512, 512) and icon.format == "PNG" and icon.mode == "RGBA" and (play / "ic-play-512.png").stat().st_size < 1_000_000,
+          f"Play icon: 512x512, 32 bit PNG, under 1 MB ({icon.mode})")
+    check(fg.size == (1024, 500) and fg.format == "PNG" and fg.mode == "RGB" and "transparency" not in fg.info,
+          f"Play feature graphic: 1024x500 PNG, no alpha ({fg.mode})")
+    shots = sorted((play / "screenshots").glob("*"))
+    bad = []
+    for p in shots:
+        with Image.open(p) as im:
+            lo, hi = sorted(im.size)
+            # Google's limits first; the last one is ours: a phone screenshot of the kit is 1080x1920.
+            if im.format != "PNG" or im.mode != "RGB" or "transparency" in im.info or lo < 320 or hi > 3840 or hi > 2 * lo or im.size != (1080, 1920):
+                bad.append((p.name, im.size, im.mode))
+    check(2 <= len(shots) <= 8 and not bad, f"{len(shots)} phone screenshots (Google: 2 to 8, sides 320 to 3840, at most 2 to 1), 1080x1920 PNG, no alpha {bad}")
+    named = set(re.findall(r"`([\w/.-]+\.png)`", (play / "listing.md").read_text()))
+    have = {p.relative_to(play).as_posix() for p in play.rglob("*.png")}
+    check(named == have, f"docs/play/listing.md names each picture of the kit, and no other {sorted(named ^ have)}")
 
 
 THEME_STATE_JS = {

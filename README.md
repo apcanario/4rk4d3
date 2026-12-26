@@ -27,7 +27,7 @@ v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is
 - `docs/play/`, `fastlane/metadata/`, `privacy-policy.html`: Google Play: `docs/play/README.md` is the way to the store, step by step; the texts of the listing are in `fastlane/`. `docs/social/`: teasers (still v1).
 - `tools/`, `tests/`: helper scripts and tests, not shipped.
 - `.agent/`, `scripts/`, `backlog/`, `marketing/`, `requirements.txt`: the shared pipeline and releases (`apcanario/toolkit`), not shipped. GitHub Pages serves them as files; the service worker does not cache them.
-- `media.toml`, `media.lock`, `package.json`: the shared media kit (`apcanario/toolkit` `media/`), not shipped. The Play pictures come from `npm run play:shots` (`tools/play-shots.mjs`, on the held clock of `tests/front`, the same each time), not from the kit's `media:shots`. With a clone at `$TOOLKIT`: `media:check` checks the pictures against the lock, `media:lock` writes it again.
+- `media.toml`, `media.lock`, `package.json`: the shared media kit (`apcanario/toolkit` `media/`), not shipped. The Play pictures, all of them, come from `npm run play:shots` (`tools/make-icons.py`, then `tools/play-shots.mjs`, on the held clock of `tests/front`, the same each time), not from the kit's `media:shots`. With a clone at `$TOOLKIT`: `media:check` checks the pictures against the lock, `media:lock` writes it again.
 
 All paths are relative, so the site works at a domain root or under `/4rk4d3/`.
 

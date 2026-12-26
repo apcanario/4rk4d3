@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "front": "node tests/front/front.mjs",
-    "play:shots": "node tools/play-shots.mjs",
+    "play:shots": "python3 tools/make-icons.py && node tools/play-shots.mjs",
     "play:walk": "node tests/play-walk.mjs",
     "tokens:check": "node tools/tokens.mjs design/tokens.json shared/tokens.css",
     "gate": "python3 .agent/gate.py run --base origin/main",
@@ -14,6 +14,7 @@
     "media:check": "python3 \"$TOOLKIT/media/hashes.py\" check --config media.toml"
   },
   "devDependencies": {
+    "@fontsource/dm-sans": "6.0.0",
     "playwright-core": "1.63.0",
     "typescript": "7.1.2"
   }

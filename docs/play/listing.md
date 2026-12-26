@@ -15,16 +15,16 @@ They are in `fastlane/`, because `release.yml` reads them there if you turn on i
 
 ## Pictures
 
-From the real app, by `npm run play:shots` (a held clock, so the same picture each time). The same for both languages: there is no text in them.
+All made by `npm run play:shots`: the icon and the feature graphic from `design/icon.svg`, the screenshots from the real app (a held clock, so the same picture each time) in a frame with a caption. The captions are from the English text above; the set is the same for both languages.
 
-| Picture | File in `docs/play/` | Alt text, English | Alt text, Portuguese |
-|---|---|---|---|
-| Icon 512 x 512 | `ic-play-512.png` | | |
-| Feature graphic 1024 x 500 | `feature-graphic-1024x500.jpg` | Sunset over the sea with the two game cards, Bricks and Pool | Pôr do sol no mar com os dois jogos, Tijolos e Bilhar |
-| Phone 1 | `screenshots/1-hub.png` | The home screen: two game cards under a sunset | O ecrã inicial: dois jogos sob um pôr do sol |
-| Phone 2 | `screenshots/2-bricks.png` | Bricks: a paddle, a ball and rows of bricks over the sea | Tijolos: uma barra, uma bola e filas de tijolos sobre o mar |
-| Phone 3 | `screenshots/3-pool.png` | Pool: a dotted line shows where the shot goes | Bilhar: uma linha de pontos mostra a direção da tacada |
-| Phone 4 | `screenshots/4-bricks-dark.png` | Bricks in dark mode, with stars and a moon | Tijolos no modo escuro, com estrelas e lua |
-| Phone 5 | `screenshots/5-pool-dark.png` | Pool in dark mode, taking aim after some shots | Bilhar no modo escuro, a apontar depois de algumas tacadas |
+| Picture | File in `docs/play/` | Caption in the picture | Alt text, English | Alt text, Portuguese |
+|---|---|---|---|---|
+| Icon 512 x 512 | `ic-play-512.png` | | | |
+| Feature graphic 1024 x 500 | `feature-graphic-1024x500.png` | | The letters rlx and one green circle on a dark ground | As letras rlx e um círculo verde sobre um fundo escuro |
+| Phone 1 | `screenshots/1-hub.png` | Calm one-thumb games | The home screen: two game cards under a sunset | O ecrã inicial: dois jogos sob um pôr do sol |
+| Phone 2 | `screenshots/2-bricks.png` | The wall never ends | Bricks: a paddle, a ball and rows of bricks over the sea | Tijolos: uma barra, uma bola e filas de tijolos sobre o mar |
+| Phone 3 | `screenshots/3-pool.png` | Pull back, let go | Pool: a dotted line shows where the shot goes | Bilhar: uma linha de pontos mostra a direção da tacada |
+| Phone 4 | `screenshots/4-bricks-dark.png` | Light or dark mode | Bricks in dark mode, with stars and a moon | Tijolos no modo escuro, com estrelas e lua |
+| Phone 5 | `screenshots/5-pool-dark.png` | Pot any ball | Pool in dark mode, taking aim after some shots | Bilhar no modo escuro, a apontar depois de algumas tacadas |
 
 Not claimed, on purpose: no effect on health or mood, no "best", nothing about price.

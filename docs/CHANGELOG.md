@@ -19,7 +19,15 @@ Pedro, 26 December 2026: "I wanted a plain font with the circles. Go back to the
 - **The icon** is the letters rlx and one green circle on a dark ground, in the place of the beach sunset. `design/icon.svg` is the one source; `tools/make-icons.py` makes the 17 files from it: web, Android and Google Play.
 - **Two forms.** Square, the drawing as it is: the web icons, the store icon and the old launcher icon with cut corners. Round, smaller and in the middle: the maskable web icon, the old round launcher icon and the adaptive icon, where the 96 units of the drawing take 88 of the 108 dp. The circle is whole in a round mask. Before and after: `docs/plans/icon/icon-before-after.png`.
 - **Tests** (`tests/check.py`): the drawing to the byte; each icon file in its size, 32 bit, the same as the script makes; no icon file that is not named; nothing of the mark outside the circle that a launcher may cut. They replace the two checks that held the sunset ("the approved icon").
+- **The store pictures** (Pedro, the same day: "take new screenshots, update the everything that's needed to match the fonts and colors"): `npm run play:shots` makes the whole kit, the icons too. The feature graphic is the mark, large; it is a PNG now, not a JPEG. Five phone screenshots of real play, each in a dark frame with a caption in DM Sans and one green circle. The font is a package for the script (`@fontsource/dm-sans`); the app does not load it.
+- **Captions,** from the words of the listing: "Calm one-thumb games", "The wall never ends", "Pull back, let go", "Light or dark mode", "Pot any ball".
+- **Found on the way:** the app draws in whole pixels, so a screen of 920 pixels gives Pool the wide sides of row 36, which a phone does not have. The pictures are taken as a phone of 1080 x 1920 shows the app, then made smaller to fit the frame.
+- **Tests:** the limits of Google Play for the icon, the graphic and the screenshots, and that `docs/play/listing.md` names each picture. The texts of the listing do not change: what they say about the look is about the games, and it is still true.
 - The look of the hub and the games does not change: `npm run front` is equal to the record. The teasers in `docs/social/` keep the sunset, and so does `tools/rlx_art.py`, which draws them.
+
+Not made: pictures for tablets (the kit had none, and Pool on a tablet waits for a word of Pedro, row 36); a Portuguese set with Portuguese captions.
+
+Not verified: the Android build with the new icon, a launcher, a phone, the screens of the Play Console.
 
 ## 2026-12-25: rlx ready for Google Play, as far as it goes without Pedro (restructure run, row RLX-9)
 
