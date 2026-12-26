@@ -8,9 +8,9 @@ Proposals, for Pedro to change. Play Console: **Grow users > Store presence > St
 | Short description (80) | [short_description.txt](../../fastlane/metadata/android/en-US/short_description.txt) | [short_description.txt](../../fastlane/metadata/android/pt-PT/short_description.txt) |
 | Full description (4,000) | [full_description.txt](../../fastlane/metadata/android/en-US/full_description.txt) | [full_description.txt](../../fastlane/metadata/android/pt-PT/full_description.txt) |
 
-**The name on Google Play: `ks rlx`,** small letters, as the installed app is called. Pedro types it at the upload; `title.txt` still says `rlx`.
+**The name on Google Play: `ks rlx`,** small letters, as the installed app is called. Pedro types it at the upload; `title.txt` still says `rlx`: change it in both languages before you turn on the upload of `release.yml`.
 
-They are in `fastlane/`, because `release.yml` reads them there if you turn on its upload one day. `tests/check.py` counts the characters. A longer name that also fits: `rlx: calm one-thumb games`.
+They are in `fastlane/`, because `release.yml` reads them there if you turn on its upload one day. `tests/check.py` counts the characters. A longer name that also fits: `ks rlx: calm one-thumb games`.
 
 - **Type and price:** Game, Free. **Category:** Casual. **Tags:** those that Play offers and that fit (casual, arcade, offline, single player).
 - **Contact e-mail:** the developer address, public on the page. **Website** (can stay empty): `https://apcanario.github.io/4rk4d3/`
