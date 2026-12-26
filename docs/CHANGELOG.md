@@ -6,6 +6,7 @@ One entry per session: date, row, the models that actually ran, what was built, 
 
 - Fixed: an error on the first frame of the home screen on some starts.
 - Project template updated to v0.27.0-22-g98390dc.
+- Project template updated to v0.27.0-799-g29442dac.
 
 ## 2026-12-25: rlx ready for Google Play, as far as it goes without Pedro (restructure run, row RLX-9)
 

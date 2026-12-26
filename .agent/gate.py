@@ -38,8 +38,10 @@ TIER = "GATE_TIER"
 # The split of the check `gate` over machines (guard/files/.github/workflows/gate.yml).
 MACHINES = 12          # at most, for one pull request. GitHub gives the account 20 at a time, for all repos
 CELLS = MACHINES - 2   # one plans, one gives the verdict; gate.yml has an output for each of the rest
-SAVES = 120            # THE RULE: split only when it takes more than this many seconds off the tests. A split costs about 60
-UNKNOWN = 60           # seconds of a step that [split.seconds] does not name
+# THE RULE, pays(): split when it takes more than SAVES measured seconds off the tests, or when one machine cannot meet the
+# limit of 5 minutes (more than FITS of tests: 300 less 70 for the set-up and the verdict) and the split takes more than HELPS off
+SAVES, FITS, HELPS = 300, 230, 100
+UNKNOWN = 60           # to share a step out that [split.seconds] does not name. It is no reason for a split: nobody measured it
 STEP = re.compile(r"[\w.:/-]+")
 
 
@@ -462,6 +464,11 @@ def share_out(steps: list, cells: int) -> list:
     return next(got for got in map(over, range(1, cells + 1)) if longest(got) <= best)
 
 
+def pays(total: float, longest: float) -> bool:
+    """guard.py has the same rule, for the note of a repo with one job."""
+    return total - longest > SAVES or (total > FITS and total - longest > HELPS)
+
+
 def split(cfg: dict, plan: dict, public: bool) -> dict:
     """One machine or more? The same input gives the same answer: the job `gate` asks again and compares."""
     if plan["kind"] == "nothing":
@@ -475,15 +482,25 @@ def split(cfg: dict, plan: dict, public: bool) -> dict:
     steps = [(name, secs.get(UNIT, UNKNOWN) / shards if name.startswith(UNIT + "-") and name not in alone else alone[name])
              for name, *_ in steps_of(cfg, plan, shards)]
     shared = share_out(steps, CELLS)
-    longest = max(sum(s for _, s in c) for c in shared)
-    saved = sum(alone.values()) - longest
+    # what counts is measured: a step with no number is 0 here, so a repo that says nothing has one machine
+    known = [(name, secs.get(UNIT if name not in alone else name, 0) and s) for c in shared for name, s in c]
+    longest = max((sum(s for _, s in c) for c in share_out(known, CELLS)), default=0)
+    total = sum(secs.get(name, 0) for name in alone)
     on = cfg["split"].get("on", public)
-    why = f"{round(sum(alone.values()))} s of tests, {round(longest)} s when shared out over {len(shared)}"
+    why = f"{round(total)} s of measured tests, {round(longest)} s when shared out over {len(shared)}; a split must save more than {SAVES} s, or {HELPS} s when there are more than {FITS} s"
     if not on:
         why += "; split is off" + ("" if "on" in cfg["split"] else " (the default of a private repo)")
-    return {"split": bool(on and saved > SAVES and len(shared) > 1), "why": why,
+    return {"split": bool(on and pays(total, longest) and len(shared) > 1), "why": why,
             "plan": {TYPECHECK: bool(plan["typecheck"]), UNIT: bool(plan["unit"]), "parts": plan["parts"]},
             "cells": [{"n": i, "name": ", ".join(n for n, _ in c), "steps": [n for n, _ in c]} for i, c in enumerate(shared, 1)]}
+
+
+def can_split(cfg: dict) -> bool:
+    """Is there a change of this repo that would go over more than one machine? guard/install.py asks: a repo with none gets
+    the workflow with one job. The plan with each step saves the most, so it is the only one to look at."""
+    plan = {"kind": "force", "typecheck": cfg["unit"].get("typecheck"), "unit": cfg["unit"].get("full"), "build": None, "seed": {}, "unlisted": [],
+            "parts": [p for p in cfg["smoke"]["parts"] if p not in cfg["smoke"]["full_only"] + cfg["quarantine"]["parts"]]}
+    return split(cfg, plan, True)["split"]
 
 
 def run(repo: str, cfg: dict, plan: dict, fresh: bool, only: list | None = None) -> dict:
