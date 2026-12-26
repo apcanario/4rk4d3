@@ -7,7 +7,7 @@
     guard.py install                        CI: the npm and pip packages and the browser that the row gate needs
     guard.py split [--base <ref>]           CI: does this change go over more than one machine? For the job `plan`
     guard.py cell [--base <ref>]            CI: the steps of one of these machines
-    guard.py time --seconds <n>             CI: warn over 10 minutes from the plan to the verdict, fail over 20
+    guard.py time --seconds <n>             CI: say how long the check took: near the limit over 4 minutes, a fault to repair over 5
     guard.py here | stop | precompact       the session hooks
 """
 import argparse
@@ -26,7 +26,11 @@ import tomllib
 LOCK = ".agent/guard.lock"
 LIMIT = 60          # seconds for one local verify; CI has the job's own time limit
 TRIES = 3           # Stop: verify runs before it lets go
-SLOW, TOO_SLOW = 600, 1200    # seconds from the start of `plan` to the end of `gate`: a warning, a failure
+# Seconds of work of one check: the plan, the longest machine with its set-up, the job `gate`. Not the wait for a free machine.
+NEAR, FAULT = 240, 300        # corrected for a slow machine: a warning, a fault to repair. Both stay green
+TOO_SLOW = 1200               # not corrected: red
+SAVES, FITS, HELPS = 300, 230, 100    # the rule of gate.py pays()
+GUIDE = "docs/plans/gate-5/apps.md of apcanario/toolkit"
 NOT_SOURCE = ("docs/", "backlog/", "portfolio/", ".agent/", ".agents/", ".claude/", ".github/", "scripts/guard/",
               ".copier-answers.yml", ".gitleaks.toml", ".gitleaksignore")     # files that no build reads
 MISSING = "packages missing"
@@ -247,6 +251,34 @@ def files_check():
     return bad
 
 
+def taken_check(data):
+    """The files that the toolkit's take.py brought: each is still the one of the lock.json beside it."""
+    bad, again = [], "put it back from git. A change goes in apcanario/toolkit, then take it again (ui/take.py; a look: template/tasks.py)"
+    for lock in sorted(set(git("ls-files", "-z", "-co", "--exclude-standard", "--", "lock.json", "**/lock.json").split("\0")) - {""}):
+        text, folder = read(lock), pathlib.Path(lock).parent
+        try:
+            got = json.loads(text)
+        except ValueError:                            # broken, as after a merge: only its text says whose it is
+            got = {"repo": "apcanario/toolkit"} if re.search(r'"repo"\s*:\s*"apcanario/toolkit"', text) else {}
+        if not isinstance(got, dict) or got.get("repo") != "apcanario/toolkit":        # of another tool
+            continue
+        files = got.get("files")
+        if not files or not isinstance(files, dict):
+            bad.append((lock, f"{lock} is broken or names no file: {again}"))
+            continue
+        for name, want in files.items():
+            path = folder / name
+            if not path.resolve().is_relative_to(folder.resolve()):                    # it is not read
+                bad.append((lock, f"{lock} names {name}, outside its folder: {again}"))
+                continue
+            body = path.read_bytes() if path.is_file() else None                       # bytes: a look has fonts
+            if body is None or want not in [hashlib.sha256(b).hexdigest() for b in (body, body.replace(b"\r\n", b"\n"))]:
+                bad.append((path.as_posix(), f"{path.as_posix()} is {'missing' if body is None else 'edited by hand'}, says {lock}: {again}"))
+    hidden = sum(in_data(where, data) for where, _ in bad)
+    return [said for where, said in bad if not in_data(where, data)] + \
+        [f"{hidden} fault(s) in copies from the toolkit in the data folders (paths.data): the names are not shown"] * bool(hidden)
+
+
 def job_names(text):
     """The names that GitHub reports: `name:` of the job, else its key."""
     jobs = re.split(r"(?m)^jobs:.*$", text, maxsplit=1)
@@ -373,7 +405,7 @@ def verify(base, ci, skipped=None):
 
     check = prof.get("commands", {}).get("check")
     step("docs", lambda: docs_check(files, prof))
-    step("files", files_check)
+    step("files", lambda: files_check() + taken_check(data))
     if os.path.isdir("backlog"):
         def board():
             out, proc = command([sys.executable, ".agent/board.py", "check"])
@@ -433,18 +465,73 @@ def split_job(base):
     return 0
 
 
+YARD = """
+import json, random, time
+r = random.Random(5)
+rows = [{"id": i, "name": "%06x" % r.getrandbits(24), "at": [r.random() for _ in range(4)]} for i in range(6000)]
+t = time.perf_counter()
+for _ in range(12):
+    back = json.loads(json.dumps(rows))
+    back.sort(key=lambda x: x["name"])
+    seen = {w: len(w) for w in " ".join(x["name"] for x in back).split("a")}
+print(time.perf_counter() - t)
+"""
+NORMAL = 0.59       # seconds of YARD on a normal machine of GitHub (guard/README.md, "Times"). A change of YARD needs a new number
+MOST = 2            # a machine is never called slower than this: a broken yardstick must not hide a slow check
+
+
+def yardstick():
+    """Seconds of a fixed piece of work, on each core at the same time, some rounds: how quick is this machine now?
+
+    No test is in it, so only the machine changes it. An empty list: not measured, and then nothing is corrected."""
+    out, rounds = [], os.environ.get("GUARD_YARD", "")              # GUARD_YARD=0: the tests of the toolkit
+    for _ in range(int(rounds) if rounds.isdigit() else 3):
+        procs = []
+        try:
+            for _ in range(os.cpu_count() or 1):
+                procs.append(subprocess.Popen([sys.executable, "-I", "-c", YARD], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True))
+            out += [float(p.communicate(timeout=30)[0]) for p in procs]
+        except (OSError, ValueError, subprocess.TimeoutExpired):       # it never fails a check
+            for p in procs:
+                p.kill()
+                p.communicate()
+            return []
+    return out
+
+
+def slower(before, after):
+    """How many times slower than a normal machine, by the quicker of the two times. A quick one is 1: it makes no check slow.
+
+    After the tests a server that they left can still run, and its load is no slow machine: it must not hide a fault."""
+    times = min((t for t in (before, after) if t), key=lambda t: sum(t) / len(t), default=[])
+    got = round(min(MOST, max(1, sum(times) / len(times) / NORMAL)), 2) if times else 1
+    if times:
+        name = re.search(r"(?m)^model name\s*:\s*(.+)$", read("/proc/cpuinfo"))
+        print(f"guard: yardstick {sum(times) / len(times):.3f} s ({min(times):.3f} to {max(times):.3f}), normal {NORMAL}: this machine "
+              f"counts as {got} times slower ({os.cpu_count()} cores, {name.group(1) if name else 'unknown'}, Python {sys.version.split()[0]})", flush=True)
+    return got
+
+
+def slow_of(got):
+    """`slow` of a receipt or of seconds.json. What is no number from 1 to MOST corrects nothing."""
+    value = got.get("slow")
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) and 1 <= value <= MOST else 1
+
+
 def cell_job(base):
     """One machine of the job `part`: run its steps, and write a receipt as the output c<n>. Exit 1 when a step fails."""
     cell = json.loads(os.environ["CELL"])
     number, steps = int(cell["n"]), cell["steps"]
+    speed = yardstick()
     seen = split_plan(base)["plan"]                   # after the packages came: did their scripts change a file that starts a step?
     with tempfile.TemporaryDirectory() as tmp:
         report = os.path.join(tmp, "report.json")
         code = subprocess.run([sys.executable, ".agent/gate.py", "run", "--base", base, "--fresh", "--report", report,
                                *(a for name in steps for a in ("--only", name))], env=clean_env()).returncode
         got = json.loads(read(report) or "{}")
+    slow = slower(speed, yardstick())
     began = os.environ.get("START", "")
-    said = {"head": git("rev-parse", "HEAD"), "plan": seen, "steps": got.get("steps", []), "shards": got.get("shards"),
+    said = {"head": git("rev-parse", "HEAD"), "plan": seen, "steps": got.get("steps", []), "shards": got.get("shards"), "slow": slow,
             "seconds": int(time.time()) - int(began) if began.isdigit() else 0}
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
         fh.write(f"c{number}={one_line(said)}\n")
@@ -543,75 +630,120 @@ def split_verdict(base):
 
 # ---------- the time of the check `gate` ----------
 
-def timings(seconds):
-    """Keep what each step of a CI verify took, with the parts of the row gate, for `time`."""
+def pays(total, longest):
+    """The rule of gate.py: are these seconds of tests worth more than one machine?"""
+    return total - longest > SAVES or (total > FITS and total - longest > HELPS)
+
+
+def timings(seconds, slow=1):
+    """Keep what each step of a CI verify took, with the parts of the row gate, for `time`. The numbers for
+    [split.seconds] are corrected: each step ran on another machine, and they are compared with each other."""
     steps = {k: v for k, v in seconds.items() if k != "total"}
     try:
         parts = {f"gate: {n}": i["seconds"] for n, i in json.loads(read(".gate/ledger.json") or "{}").items()}
     except (ValueError, KeyError, TypeError, AttributeError):
         parts = {}
-    work = 0
+    work, by = 0, {}
     if os.environ.get("GATE_SPLIT") == "true":        # the steps ran on other machines, at the same time
-        said = [[i for i in got["steps"] if isinstance(i.get("seconds"), (int, float))] for got in receipts().values()]
-        parts = {f"gate: {i['name']}": i["seconds"] for each in said for i in each if not i.get("setup")}
-        work = max((sum(i["seconds"] for i in each) for each in said), default=0)
+        said = [(slow_of(got), [i for i in got["steps"] if isinstance(i.get("seconds"), (int, float))]) for got in receipts().values()]
+        parts = {f"gate: {i['name']}": i["seconds"] for _, each in said for i in each if not i.get("setup")}
+        by = {f"gate: {i['name']}": its for its, each in said for i in each}
+        work = max((sum(i["seconds"] for i in each) for _, each in said), default=0)
     if parts:
         steps.pop("gate", None)
         last = {}
         for name, secs in parts.items():
-            name = re.sub(r"^unit-\d+-of-\d+$", "unit", name.removeprefix("gate: "))
-            last[name] = round(last.get(name, 0) + secs)
+            short = re.sub(r"^unit-\d+-of-\d+$", "unit", name.removeprefix("gate: "))
+            last[short] = last.get(short, 0) + secs / by.get(name, slow)
+        last = {n: round(s) for n, s in last.items()}
         print("guard: measured, for [split.seconds] of .agent/gate.toml: " + ", ".join(f'"{n}" = {s}' for n, s in last.items()))
-    data = {"total": seconds["total"] + work, "steps": {**steps, **parts}}
+        if "GATE_PLAN" not in os.environ and pays(sum(last.values()), max(last.values())):       # the workflow with one job
+            print("::notice title=gate-split::These tests are long enough for more than one machine: write the numbers above in "
+                  "[split.seconds] of .agent/gate.toml, then run guard/install.py of the toolkit (gate/README.md)")
+    data = {"total": seconds["total"] + work, "verify": seconds["total"], "steps": {**steps, **parts}, "slow": slow}
     (state_dir() / "seconds.json").write_text(json.dumps(data), encoding="utf-8")
 
 
+def kept():
+    """What timings() wrote. Nothing, when the verify step never got there."""
+    try:
+        got = json.loads(read(state_dir() / "seconds.json") or "{}")
+    except ValueError:
+        got = {}
+    return got if isinstance(got, dict) else {}
+
+
+def corrected(seconds, tests, slow):
+    """Only the tests and the build are corrected: the yardstick measures the processor, and a set-up is mostly download."""
+    tests = min(max(tests, 0), seconds)
+    return seconds - tests + tests / slow
+
+
 def waited(now):
-    """(seconds that a person waits, those without the wait for a free machine, seconds of all machines, machines).
+    """(seconds that a person waits, those without the wait for a free machine, the same corrected for slow machines,
+    seconds of all machines, machines).
 
     A second attempt keeps the plan of the first one, from an hour ago: then the wait is the longest machine and this job."""
     def number(key):
         return int(os.environ[key]) if os.environ.get(key, "").isdigit() else None
     own = now - (number("OWN") or now)
-    parts = [got["seconds"] for got in receipts().values() if isinstance(got.get("seconds"), int)] \
+    parts = [(got["seconds"], corrected(got["seconds"], sum(i["seconds"] for i in got["steps"] if isinstance(i.get("seconds"), (int, float))), slow_of(got)))
+             for got in receipts().values() if isinstance(got.get("seconds"), int)] \
         if os.environ.get("GATE_SPLIT") == "true" else []
     plan = number("PLAN_TOOK") or 0
     start = number("PLAN_START")
     fresh = start and os.environ.get("PLAN_ATTEMPT") == os.environ.get("GITHUB_RUN_ATTEMPT")
-    work = (plan if fresh else 0) + max(parts, default=0) + own
+    before = plan if fresh else 0
+    work = before + max((secs for secs, _ in parts), default=0) + own
+    data = kept()                                     # `verify`: seconds of the checks on this machine. Its set-up is not in it
+    fair = round(before + max((fair for _, fair in parts), default=0) + corrected(own, data.get("verify", 0), slow_of(data)))
     total = max(work, now - start) if fresh else work
-    return total, work, plan + sum(parts) + own, len(parts) + 2
+    return total, work, fair, plan + sum(secs for secs, _ in parts) + own, len(parts) + (2 if "PLAN_TOOK" in os.environ else 1)
+
+
+def slowest(work):
+    """(name, seconds) of the step that took longest. `install` is all that is no check."""
+    data = kept()
+    steps = {n.removeprefix("gate: "): s for n, s in data.get("steps", {}).items()}
+    steps["install"] = max(0, work - data.get("total", work))
+    name = max(steps, key=steps.get)
+    return name, round(steps[name])
 
 
 def time_job():
     """The job `gate`, at its end: the line that a person and drift/ read, then the limits."""
-    total, work, machine, count = waited(int(time.time()))
-    line = f"seconds={total} code={os.environ.get('CODE') or 'unknown'} machine_seconds={machine} machines={count}"
+    total, work, fair, machine, count = waited(int(time.time()))
+    line = (f"seconds={total} code={os.environ.get('CODE') or 'unknown'} machine_seconds={machine} machines={count} "
+            f"work={work} corrected={fair} longest={slowest(work)[0]}")                # longest is last: a name can have a space
     print(f"::notice title=gate-seconds::{line}")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
             fh.write(f"gate: {line}\n")
-    return over_time(total, work)
+    return over_time(work, fair)
 
 
-def over_time(total, work=None):
-    """Exit 0 with a warning when the wait is over SLOW, exit 1 when the work is over TOO_SLOW: a queue at GitHub, which
-    other repos make, is in the wait and does not fail a pull request. The next session writes the prune item, not CI."""
-    work = total if work is None else work
-    if total <= SLOW:
+def over_time(work, fair=None):
+    """The limit of 5 minutes. Over it is a fault to repair: said loud, and green, because red would hold the repair too and
+    whoever comes next. It stops nothing and leaves out no test. Red is only work over TOO_SLOW, as before. The next session
+    writes the item: CI cannot push to `main`. drift/ names the repo until the middle of its last checks is under the limit."""
+    fair = work if fair is None else fair
+    if work <= TOO_SLOW and fair <= NEAR:
         return 0
-    data = json.loads(read(state_dir() / "seconds.json") or "{}")
-    steps = dict(data.get("steps", {}))
-    steps["install"] = max(0, work - data.get("total", work))            # all that is no check
-    steps["waiting for a free machine"] = total - work
-    name = max(steps, key=steps.get)
-    add = (f'python3 .agent/board.py add "Prune the gate: {name}" --size S --done-when "gate takes under '
-           f'{SLOW // 60} minutes"') if has_board() else f"add a backlog row: prune the gate, step {name}"
-    level = "error" if work > TOO_SLOW else "warning"
-    total = work if level == "error" else total
-    print(f"::{level} title=gate-time::gate took {total // 60} min (limit {(TOO_SLOW if level == 'error' else SLOW) // 60}). "
-          f"Slowest step: {name} ({round(steps[name])} s). Next session: {add}")
-    return 1 if level == "error" else 0
+    name, secs = slowest(work)
+    took = f"{fair // 60} min {fair % 60:02d} s" + (f" (measured {work // 60} min {work % 60:02d} s, corrected for a slow machine)" if work > fair else "")
+    if work > TOO_SLOW:
+        print(f"::error title=gate-time::The check took {work // 60} min of work: over {TOO_SLOW // 60} it is red. Slowest step: {name} ({secs} s)")
+    if fair <= FAULT:
+        if work <= TOO_SLOW:
+            print(f"::warning title=gate-time::The check takes {took}, near the limit of {FAULT // 60}. Slowest step: {name} ({secs} s)")
+    else:
+        add = (f'python3 .agent/board.py add "Speed up the gate: {name}" --size S --done-when "gate takes under '
+               f'{FAULT // 60} minutes, with the same tests"') if has_board() else f"add a backlog row: speed up the gate, step {name}"
+        print(f"::error title=gate-time::FAULT TO REPAIR, it does not stop the merge: the check takes {took}, the limit is {FAULT // 60}. "
+              + (f"The set-up took longest ({secs} s), not the tests: read its log, a slow download is gone in the next run. "
+                 if name == "install" else f"Slowest step: {name} ({secs} s). ")
+              + f"Next session: {add}. No test goes for it: {GUIDE}")
+    return 1 if work > TOO_SLOW else 0
 
 
 # ---------- you are here ----------
@@ -817,9 +949,11 @@ def main(argv=None):
         print("\n".join("FAIL docs: " + f for f in fails) or "docs: OK")
         return 1 if fails else 0
     skipped = []
+    here_too = a.ci and os.environ.get("GATE_SPLIT") != "true" and kind(base)["code"]        # do the tests run on this machine?
+    speed = yardstick() if here_too else []
     fails, notes, seconds = verify(base, a.ci, skipped)
     if a.ci:
-        timings(seconds)
+        timings(seconds, slower(speed, yardstick() if here_too else []))
     for line in ["FAIL " + f for f in fails] + ["note: " + n for n in notes]:
         print(line)
     print("verify: " + ("FAIL" if fails else "OK") + (f", not run here: {', '.join(skipped)}" if skipped else "")

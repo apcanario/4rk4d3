@@ -54,6 +54,15 @@ def read(path):
         return ""
 
 
+def write(path, text):
+    """read() gives \\n for each line end. A file with more CRLF than LF gets CRLF again, so its diff is only what changed."""
+    old = path.read_bytes() if path.is_file() else b""
+    if old.count(b"\r\n") * 2 > old.count(b"\n"):
+        text = text.replace("\n", "\r\n")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+
+
 # ---------- settings ----------
 
 def settings(root):
@@ -453,9 +462,7 @@ def open_release(root, asked, kind, date, dry):
         for path_name, text in out.items():
             print(("would write: " if dry else "write: ") + path_name)
             if not dry:
-                path = root / path_name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(text.encode("utf-8"))
+                write(root / path_name, text)
         shell(["git", "add", "--", *out], root, dry)
         shell(["git", "commit", "-m", f"Release {version}"], root, dry)
         shell(["git", "push", "-u", "origin", branch], root, dry)
@@ -643,8 +650,7 @@ def main(argv=None):
             log = root / cfg["changelog"]
             new = convert(read(log))
             print(f"{cfg['changelog']}: " + ("has [Unreleased]" if new == read(log) else "added [Unreleased]"))
-            log.parent.mkdir(parents=True, exist_ok=True)
-            log.write_bytes(new.encode("utf-8"))
+            write(log, new)
         elif a.command == "listing":
             return check_listing(root, cfg)
         elif a.command == "plan":
