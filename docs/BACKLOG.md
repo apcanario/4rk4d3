@@ -104,7 +104,7 @@ Found on 2026-12-25 (RLX-9). On a screen wider than a phone (a tablet upright, 8
 
 ### 37-icon-and-store-the-new-icon-everywhere-and-the-s · ICON and STORE: the new icon everywhere, and the store pictures again (M · closed 2026-12-26)
 
-Pedro chose the drawing on 26 December 2026. The pull request is not merged before his first upload to Google Play.
+Pedro chose the drawing on 26 December 2026.
 
 ### 34-privacy-policy-inside-the-app · Privacy policy inside the app (S · closed 2026-12-25)
 

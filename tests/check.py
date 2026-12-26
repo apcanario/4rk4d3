@@ -1930,6 +1930,8 @@ def android_checks():
     check("*.jks" in gi and "*.keystore" in gi and "android-app/www/" in gi and "android-app/node_modules/" in gi,
           ".gitignore refuses keystores, the web copy and node_modules")
     wf = (ROOT / ".github" / "workflows" / "android.yml").read_text()
+    # The workflow looks for the name in the built app; a wrong one there stops the run on main before the signed bundle.
+    check(f"application-label:'{APP_NAME}'" in wf, f"android.yml looks for the app name {APP_NAME} in the built app")
     check(all(k in wf for k in ("RLX_KEYSTORE_B64", "RLX_KEYSTORE_PASSWORD", "RLX_KEY_ALIAS", "RLX_KEY_PASSWORD", "assembleDebug", "bundleRelease"))
           and "java-version: 21" in wf, "the workflow builds the debug APK and, with the four secrets, the release bundle (JDK 21)")
     # Row X36: every action pinned by its full commit SHA (the tag in a comment), the Gradle wrapper validated
