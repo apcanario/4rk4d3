@@ -4,7 +4,7 @@
 # screenshots. With a clone of it at $TOOLKIT and `pip install playwright==1.66.1`:
 #   npm run media:shots     (writes docs/play/screenshots/<name>-phone.png; the v1 pictures there stay)
 #   npm run media:lock      (writes media.lock again)    npm run media:check
-# No [icons] and no [cards]: tools/make-icons.py draws the icons from code, which the kit cannot do, and
+# No [icons] and no [cards]: tools/make-icons.py makes the icons from design/icon.svg, and
 # the other store and social images have their own source. The lock only records those files.
 
 [app]

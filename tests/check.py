@@ -18,6 +18,7 @@ played with shots planned by the page's own sim.js ends in a new rack, nothing s
 contrast of balls, cue ball and pocket ring on the sand). Android app: static checks. Screenshots go to tests/out/.
 """
 import functools
+import hashlib
 import http.server
 import json
 import math
@@ -635,14 +636,40 @@ def static_checks():
                 if ink(r, c) and ink(r, c - 1) + ink(r, c + 1) == 1 and ink(r - 1, c) + ink(r + 1, c) == 1:
                     bad.append((key, r, c))
     check(not bad, f"tools/rlx_font.py: every outer corner is cut {bad}")
-    # Row P3: the web icons are the approved beach-sunset art, no lettering; icon-512 is the Play icon pixel for pixel.
+    # Row ICON: every icon comes from the one drawing that Pedro chose on 26 December 2026, by the script.
     from PIL import Image, ImageChops
-    a = Image.open(ROOT / "icons" / "icon-512.png").convert("RGBA")
-    b = Image.open(ROOT / "docs" / "play" / "ic-play-512.png").convert("RGBA")
-    check(a.size == b.size == (512, 512) and ImageChops.difference(a, b).getbbox() is None,
-          "icons/icon-512.png equals docs/play/ic-play-512.png (the approved icon, tools/make-icons.py)")
-    mk = (ROOT / "tools" / "make-icons.py").read_text()
-    check("rlx_art" in mk and "font" not in mk, "tools/make-icons.py draws from tools/rlx_art.py and no font (no lettering)")
+    drawing = (ROOT / "design" / "icon.svg").read_bytes()
+    check(hashlib.sha256(drawing).hexdigest() == "fdf0b6e71df9203b4c125c0a1feed39eadbfb769042f500cad6ebfc187dbc475",
+          "design/icon.svg is the drawing that Pedro chose, to the byte")
+    res = "android-app/android/app/src/main/res"
+    sizes = {"icons/icon-192.png": 192, "icons/icon-512.png": 512, "icons/icon-maskable-512.png": 512, "docs/play/ic-play-512.png": 512}
+    sizes |= {f"{res}/mipmap-xxxhdpi/ic_launcher_{layer}.png": 432 for layer in ("background", "foreground", "monochrome")}
+    sizes |= {f"{res}/mipmap-{d}/{name}.png": px for d, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192))
+              for name in ("ic_launcher", "ic_launcher_round")}
+    there = {p.relative_to(ROOT).as_posix() for d in ("icons", res) for p in (ROOT / d).rglob("*.png")} | {"docs/play/ic-play-512.png"}
+    check(there == set(sizes), f"each icon file is named here, and no other is there {sorted(there ^ set(sizes))}")
+    with tempfile.TemporaryDirectory() as tmp:
+        made = subprocess.run([sys.executable, str(ROOT / "tools" / "make-icons.py"), tmp], capture_output=True, text=True)
+        wrong = []
+        for f, px in sizes.items():
+            new = pathlib.Path(tmp) / f
+            if not (ROOT / f).is_file() or not new.is_file():
+                wrong.append((f, "not there"))
+                continue
+            with Image.open(ROOT / f) as a, Image.open(new) as b:
+                if a.size != (px, px) or a.mode != "RGBA" or b.size != a.size:
+                    wrong.append((f, a.size, a.mode))
+                elif max(hi for _, hi in ImageChops.difference(a, b.convert("RGBA")).getextrema()) > 8:   # another machine may smooth an edge a little differently
+                    wrong.append((f, "not what the script makes"))
+    check(made.returncode == 0 and not wrong, f"{len(sizes)} icons: the right size, 32 bit, and what tools/make-icons.py makes from the drawing {wrong}{made.stderr[-300:]}")
+    # The adaptive icon: a launcher may cut all outside a circle of 72 of the 108 dp. Nothing of the mark may be there.
+    outside = []
+    for layer in ("foreground", "monochrome"):
+        with Image.open(ROOT / res / "mipmap-xxxhdpi" / f"ic_launcher_{layer}.png") as im:
+            alpha, w = im.getchannel("A"), im.width
+            outside += [(layer, x, y) for y in range(w) for x in range(w)
+                        if alpha.getpixel((x, y)) and math.hypot(x + .5 - w / 2, y + .5 - w / 2) > w / 3]
+    check(not outside, f"the round mask of a launcher cuts nothing of the letters or the circle {outside[:3]}")
 
     # Row X1: no settings, no storage module, fullscreen. Row H2: no page draws text, the hub included.
     check(not (ROOT / "shared" / "settings.js").exists() and not (ROOT / "shared" / "store.js").exists(),
@@ -1865,7 +1892,7 @@ def android_checks():
     check("ic_launcher_monochrome" in adaptive and all((res / d / "ic_launcher.png").is_file() for d in
           ("mipmap-mdpi", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"))
           and not any("splash" in p or "drawable" in p for p in pngs),
-          f"the approved launcher icons (legacy, round, adaptive with monochrome); none of the template's splash or icon images")
+          "the launcher icons (legacy, round, adaptive with monochrome); none of the template's splash or icon images")
     # One source of truth: the app's web copy is exactly sw.js FILES (folders skipped), and sw.js is not in it.
     with tempfile.TemporaryDirectory() as tmp:
         res_ = subprocess.run(["node", str(ROOT / "tools" / "build-www.mjs"), tmp], capture_output=True, text=True)

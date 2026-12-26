@@ -17,6 +17,7 @@ v1 (five games) is at branch `archive/v1` (commit `b8209ba`). The spec for v2 is
 
 - `index.html`, `hub/main.js`, `hub/cards.js`, `hub/life.js`: the hub: two framed cards side by side (Bricks, Pool), low on the screen, under the sunset sky, alive (drifting clouds, gulls, a boat, a swell under the cards, a bouncing ball, a crab; still under reduced motion). A tap opens the game full screen in a frame over the hub; the back gesture returns.
 - `design/tokens.json`: the colour values, light and dark. After a change run `npm run tokens` (Node alone) and commit the two built files.
+- `design/icon.svg`: the one drawing of the icon. `python3 tools/make-icons.py` makes every icon file from it (web, Android, Google Play); never change one by hand.
 - `shared/`: `tokens.css` and `tokens.values.js` (built, never edited), `tokens.js` and `theme.css` (colour sets and page style), `pixel.js` (the screen on the engine `stage`, scene, input values), `haptics.js` (the shared `tick()`, on the engine `haptics`), `native.js` (Android plugin bridge), `session.js` (the in-memory session clock; Bricks reads it, Pool does not).
 - `engines/`: small modules of `apcanario/toolkit`, a copy with a lock (`engines/lock.json`), never edited here; a newer copy comes with `python3 <toolkit>/ui/take.py --into engines`.
 - `games/bricks/`: Bricks (`bricks.js` drawing and thumb, `physics.js` simulation).

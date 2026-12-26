@@ -1,7 +1,6 @@
-"""RLX icon art (Pedro's approved beach-sunset icon, 2026-11-26; PLAN §6f): a beach sunset on a logical pixel grid.
+"""The beach sunset of the teasers (tools/rlx_teaser.py) on a logical pixel grid. It was the icon until 2026-12-26.
 
-The palette mirrors shared/tokens.js. Used by tools/make-icons.py for the web icons; the same art made the
-Android launcher icons in android-app/android/app/src/main/res and docs/play/ic-play-512.png. No lettering.
+The palette mirrors shared/tokens.js. The icons now come from design/icon.svg (tools/make-icons.py). No lettering.
 """
 from PIL import Image
 
@@ -206,10 +205,3 @@ def draw_foreground(g, V, o=0):
         g.put(x, y, SUN)
     for x, y, c in boat_pixels(V, o):
         g.put(x, y, c)
-
-
-def full_icon(V):
-    g = Grid(V, V)
-    draw_background(g, V)
-    draw_foreground(g, V)
-    return g

@@ -8,6 +8,19 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Project template updated to v0.27.0-22-g98390dc.
 - Project template updated to v0.27.0-799-g29442dac.
 
+## 2026-12-26: a new icon, and the store pictures again (rows ICON and STORE)
+
+ICON, STORE · 2026-12-26 · 22:44 to TBD UTC · TBD min
+
+Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). sw.js rlx-v40 to rlx-v41. This work is row 37.
+
+Pedro, 26 December 2026: "I wanted a plain font with the circles. Go back to the first ones you drew. Those are the ones." and "Maximize the space of the circles so that they have the same spacing on the left and right."
+
+- **The icon** is the letters rlx and one green circle on a dark ground, in the place of the beach sunset. `design/icon.svg` is the one source; `tools/make-icons.py` makes the 17 files from it: web, Android and Google Play.
+- **Two forms.** Square, the drawing as it is: the web icons, the store icon and the old launcher icon with cut corners. Round, smaller and in the middle: the maskable web icon, the old round launcher icon and the adaptive icon, where the 96 units of the drawing take 88 of the 108 dp. The circle is whole in a round mask. Before and after: `docs/plans/icon/icon-before-after.png`.
+- **Tests** (`tests/check.py`): the drawing to the byte; each icon file in its size, 32 bit, the same as the script makes; no icon file that is not named; nothing of the mark outside the circle that a launcher may cut. They replace the two checks that held the sunset ("the approved icon").
+- The look of the hub and the games does not change: `npm run front` is equal to the record. The teasers in `docs/social/` keep the sunset, and so does `tools/rlx_art.py`, which draws them.
+
 ## 2026-12-25: rlx ready for Google Play, as far as it goes without Pedro (restructure run, row RLX-9)
 
 Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). No shipped web file changed, so sw.js stays rlx-v40.

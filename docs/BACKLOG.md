@@ -94,6 +94,12 @@ Paste: the texts that docs/play/listing.md names
 You see: the Play Console with the app rlx
 Minutes: 60 (a guess, without the 14 days)
 
+## Ready
+
+### 37-icon-and-store-the-new-icon-everywhere-and-the-s · ICON and STORE: the new icon everywhere, and the store pictures again (M)
+
+Pedro chose the drawing on 26 December 2026. The pull request is not merged before his first upload to Google Play.
+
 ## Inbox
 
 ### 36-pool-on-a-wide-screen-the-pockets-run-on-to-the · Pool on a wide screen: the pockets run on to the sides
