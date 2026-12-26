@@ -43,6 +43,8 @@ DPR = 2.625
 FULL = [(360, 800, DPR), (412, 915, DPR)]
 LAYOUT_ONLY = [(360, 640, DPR), (360, 560, 3), (800, 360, DPR)]
 MAX_AGE = None  # set by --max-age N: serve with Cache-Control: max-age=N (GitHub Pages uses 600)
+# The name of the installed app, small letters (Pedro, 26 December 2026). It is not on a screen of the app, in the icon or in a picture.
+APP_NAME = "ks rlx"
 SW_VERSION = __import__("re").search(r"const VERSION = '(rlx-v\d+)';", (ROOT / "sw.js").read_text()).group(1)
 SHIPPED_EXCLUDE = {"docs", "tools", "tests", ".git", "README.md", ".gitignore", ".nojekyll",
                    "android-app", ".github", "privacy-policy.html",  # row P3: the app, its CI and the Pages-only policy page
@@ -680,6 +682,11 @@ def static_checks():
     check(not (ROOT / "shared" / "settings.js").exists() and not (ROOT / "shared" / "store.js").exists(),
           "shared/settings.js and shared/store.js are gone (row X1)")
     manifest = json.loads((ROOT / "manifest.webmanifest").read_text())
+    strings = (ROOT / "android-app/android/app/src/main/res/values/strings.xml").read_text()
+    labels = {n: re.search(rf'<string name="{n}"[^>]*>([^<]*)<', strings)[1] for n in ("app_name", "title_activity_main")}
+    labels |= {n: manifest[n] for n in ("name", "short_name")}
+    check(set(labels.values()) == {APP_NAME} and all(manifest[k] == "./" for k in ("id", "start_url", "scope")),
+          f"the installed app is called {APP_NAME} everywhere; manifest id, start_url and scope are as before {labels}")
     check(manifest["display"] == "fullscreen", f"manifest display is fullscreen ({manifest['display']})")
     shipped_js = [p for p in list((ROOT / "shared").glob("*.js")) + list((ROOT / "games").rglob("*.js")) + list((ROOT / "hub").glob("*.js")) + list((ROOT / "engines").glob("*.js"))
                   + [ROOT / "index.html"]]
@@ -1803,8 +1810,8 @@ def android_checks():
     from PIL import Image
     app = ROOT / "android-app"
     cfg = json.loads((app / "capacitor.config.json").read_text())
-    check(cfg["appId"] == "io.github.apcanario.rlx" and cfg["appName"] == "rlx" and cfg["webDir"] == "www",
-          f"capacitor.config.json: package io.github.apcanario.rlx, name rlx, webDir www ({cfg['appId']}, {cfg['appName']})")
+    check(cfg["appId"] == "io.github.apcanario.rlx" and cfg["appName"] == APP_NAME and cfg["webDir"] == "www",
+          f"capacitor.config.json: package io.github.apcanario.rlx, name {APP_NAME}, webDir www ({cfg['appId']}, {cfg['appName']})")
     srv = cfg.get("server", {})
     check(srv.get("androidScheme") == "https" and srv.get("html5mode") is False and "url" not in srv and not srv.get("cleartext"),
           f"the app serves its bundled files over https://localhost, html5mode off, no live server URL, no cleartext {srv}")
@@ -1978,6 +1985,11 @@ def android_checks():
     named = set(re.findall(r"`([\w/.-]+\.png)`", (play / "listing.md").read_text()))
     have = {p.relative_to(play).as_posix() for p in play.rglob("*.png")}
     check(named == have, f"docs/play/listing.md names each picture of the kit, and no other {sorted(named ^ have)}")
+    captions = re.findall(r"^\s*\['screenshots/([\w-]+\.png)', '([^']+)'", (ROOT / "tools" / "play-shots.mjs").read_text(), re.M)
+    words = " ".join((texts / "en-US" / f"{n}.txt").read_text() for n in ("short_description", "full_description")).lower()
+    listing = (play / "listing.md").read_text()
+    bad = [c for f, c in captions if len(c.split()) > 4 or c.lower() not in words or f"| `screenshots/{f}` | {c} |" not in listing]
+    check(len(captions) == len(shots) and not bad, f"each caption has at most 4 words, stands in the English listing and in docs/play/listing.md {bad}")
 
 
 THEME_STATE_JS = {
