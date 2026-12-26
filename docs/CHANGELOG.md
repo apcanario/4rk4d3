@@ -10,7 +10,7 @@ One entry per session: date, row, the models that actually ran, what was built, 
 
 ## 2026-12-26: a new icon, and the store pictures again (rows ICON and STORE)
 
-ICON, STORE · 2026-12-26 · 22:44 to 23:05 UTC · 21 min
+ICON, STORE · 2026-12-26 · 22:44 to 23:06 UTC · 23 min
 
 Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). sw.js rlx-v40 to rlx-v41. This work is row 37.
 
@@ -22,7 +22,7 @@ Pedro, 26 December 2026: "I wanted a plain font with the circles. Go back to the
 - **The store pictures** (Pedro, the same day: "take new screenshots, update the everything that's needed to match the fonts and colors"): `npm run play:shots` makes the whole kit, the icons too. The feature graphic is the mark, large; it is a PNG now, not a JPEG. Five phone screenshots of real play, each in a dark frame with a caption in DM Sans and one green circle. The font is a package for the script (`@fontsource/dm-sans`); the app does not load it.
 - **Captions,** each word for word in the English listing: "Calm one-thumb games", "The wall never ends", "Pull back", "Light or dark mode", "Pot any ball".
 - **The frame** is the same in all apps of the family, and its screen (920 x 1520) is a little wider than a phone. The app draws in whole pixels, so the pictures are taken in that shape at 1920 pixels high and made smaller. Pool then shows narrow sides, a little of what row 36 names.
-- **The name of the installed app** is `ks rlx` (Pedro, the same day: "And it's all lowercase. It's always been lowercase."): the Android label, `appName`, and `name` and `short_name` of the manifest. It is not on a screen of the app, in the icon or in a picture. Package, manifest id, start_url and scope stay. A test holds these places, and the name that `android.yml` looks for in the built app, to one constant.
+- **The name of the installed app** is `ks rlx` (Pedro, the same day: "And it's all lowercase. It's always been lowercase."): the Android label, `appName`, and `name` and `short_name` of the manifest. It is not on a screen of the app, in the icon or in a picture. Package, manifest id, start_url and scope stay. A test holds these places, and the name that `android.yml` looks for in the built app, to one constant. One line of `.github/workflows/android.yml` changes with it (Pedro said yes): with the old name there, the run on `main` would stop before it makes the signed bundle.
 - **Tests:** the limits of Google Play for the icon, the graphic and the screenshots, and that `docs/play/listing.md` names each picture. The texts of the listing do not change: what they say about the look is about the games, and it is still true.
 - The look of the hub and the games does not change: `npm run front` is equal to the record. The teasers in `docs/social/` keep the sunset, and so does `tools/rlx_art.py`, which draws them.
 
