@@ -10,7 +10,7 @@ One entry per session: date, row, the models that actually ran, what was built, 
 
 ## 2026-12-26: a new icon, and the store pictures again (rows ICON and STORE)
 
-ICON, STORE · 2026-12-26 · 22:44 to TBD UTC · TBD min
+ICON, STORE · 2026-12-26 · 22:44 to 22:52 UTC · 9 min
 
 Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). sw.js rlx-v40 to rlx-v41. This work is row 37.
 

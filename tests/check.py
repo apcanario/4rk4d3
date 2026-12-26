@@ -670,6 +670,11 @@ def static_checks():
             outside += [(layer, x, y) for y in range(w) for x in range(w)
                         if alpha.getpixel((x, y)) and math.hypot(x + .5 - w / 2, y + .5 - w / 2) > w / 3]
     check(not outside, f"the round mask of a launcher cuts nothing of the letters or the circle {outside[:3]}")
+    # The maskable web icon: the safe circle has a radius of 40 percent of the side.
+    with Image.open(ROOT / "icons" / "icon-maskable-512.png") as im:
+        outside = [(x, y) for y in range(512) for x in range(512)
+                   if im.getpixel((x, y)) != (0x1c, 0x1d, 0x1f, 255) and math.hypot(x + .5 - 256, y + .5 - 256) > .4 * 512]
+    check(not outside, f"the maskable web icon: only the ground outside the safe circle {outside[:3]}")
 
     # Row X1: no settings, no storage module, fullscreen. Row H2: no page draws text, the hub included.
     check(not (ROOT / "shared" / "settings.js").exists() and not (ROOT / "shared" / "store.js").exists(),

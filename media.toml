@@ -26,7 +26,6 @@ include = [
   "android-app/android/app/src/main/res/mipmap-*/*.png",
   "icons/*.png",
   "docs/play/*.png",
-  "docs/play/*.jpg",
   "docs/social/*.png",
   "portfolio/shots/*",
 ]
