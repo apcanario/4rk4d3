@@ -8,6 +8,13 @@ One entry per session: date, row, the models that actually ran, what was built, 
 - Project template updated to v0.27.0-22-g98390dc.
 - Project template updated to v0.27.0-799-g29442dac.
 
+## 2027-01-01: the records brought up to the truth
+
+Records only; no shipped file, so sw.js stays rlx-v40. One worker session, no reader.
+
+- **Dropped:** rows 14, 15 and 17: one question withdrawn, one overtaken by his use, one tag that the branch `archive/v1` replaces.
+- **Put right:** rows 22 and 35 wait for the MVP of hikiteOS, by Pedro's word; row 35 says which steps are done. `docs/NEXT.md` no longer asks for a merge that is done.
+
 ## 2026-12-25: rlx ready for Google Play, as far as it goes without Pedro (restructure run, row RLX-9)
 
 Models that ran: one cloud session and one fresh reader (not named here: no model name in pushed files). No shipped web file changed, so sw.js stays rlx-v40.

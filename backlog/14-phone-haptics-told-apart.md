@@ -2,7 +2,7 @@
 id: 14-phone-haptics-told-apart
 type: code
 size: S
-state: waiting
+state: dropped
 blocked_by: []
 touches:
 needs_pedro: Can you tell the five vibrations apart?
@@ -10,6 +10,7 @@ place:
 model:
 done_when: Pedro's answer is in this file, and the number is changed or kept
 claim:
+closed: 2027-01-01
 ---
 
 # Phone: haptics told apart
@@ -25,3 +26,5 @@ Button: Tap the Pool card
 Paste: nothing
 You see: the phone vibrates at each event; say which ones you cannot tell apart
 Minutes: 3
+
+**Dropped, 1 January 2027.** He did not answer this question. Decision: the five vibrations stay as they are, for nobody complained of them. It comes back on a remark of his.

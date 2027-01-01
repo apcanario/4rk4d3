@@ -5,11 +5,12 @@ size: S
 state: waiting
 blocked_by: []
 touches:
-needs_pedro: Add the four ANDROID_ signing secrets (same values as RLX_)?
+needs_pedro:
 place:
 model:
 done_when: the four ANDROID_ secrets exist in the repo
 claim:
+waits_for: hikite: its MVP, then row 35 here
 ---
 
 # Release signing: the same key under four new secret names
@@ -27,3 +28,5 @@ You see: four new ANDROID_ names in the list
 Minutes: 5
 
 Not needed for the first upload to Google Play: `android.yml` signs with the `RLX_` names (`docs/play/README.md`, step 3). It is needed for a release pull request.
+
+**1 January 2027.** Pedro, 1 January 2027: the Play Store waits at least until hikiteOS has its MVP. So this waits with row 35. Then write again `needs_pedro: Add the four ANDROID_ signing secrets (same values as RLX_)?`
