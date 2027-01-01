@@ -15,58 +15,13 @@ One file per row in `backlog/`; `python3 .agent/board.py view` makes `docs/BACKL
 
 ## Waiting
 
-### 14-phone-haptics-told-apart · Phone: haptics told apart (S · needs Pedro)
-
-Phone: haptics told apart (release 10 ms, ball 6, cushion 4, pot 24, new rack 30; the shared 40 ms gate may drop a quiet one after a loud one).
-
-Section: Proposed
-
-#### For Pedro
-Device: phone
-App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
-Button: Tap the Pool card
-Paste: nothing
-You see: the phone vibrates at each event; say which ones you cannot tell apart
-Minutes: 3
-
-### 15-phone-the-two-card-hub-bricks-left-pool-right-lo · Phone: the two-card hub (Bricks left, Pool right, low in the (S · needs Pedro)
-
-Phone: the two-card hub (Bricks left, Pool right, low in the thumb's reach): taps land, the Pool card reads as a table.
-
-Section: Proposed
-
-#### For Pedro
-Device: phone
-App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
-Button: Tap each card
-Paste: nothing
-You see: both games open; say yes or what failed
-Minutes: 3
-
-### 17-tag-v1-is-missing-the-session-s-proxy-refused-ta · Tag v1 is missing: the session's proxy refused tag pushes and (S · needs Pedro)
-
-Tag `v1` is missing: the session's proxy refused tag pushes and the GitHub API write. Branch `archive/v1` holds the same commit (`b8209ba`). From a computer: `git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bricks, Catch, Putt, Stack, Glide)" b8209ba && git push origin v1`.
-
-Section: Proposed
-
-#### For Pedro
-Device: laptop
-App: terminal, in a clone of apcanario/4rk4d3
-Button: Enter
-Paste:
-```
-git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bricks, Catch, Putt, Stack, Glide)" b8209ba && git push origin v1
-```
-You see: a line with [new tag] v1
-Minutes: 2
-
 ### 20-l10-duplicates-of-the-toolkit · L10 (duplicates of the toolkit) (S · waits for toolkit: the media kit draws from code, seeds Math.random, and checks delta E and edges)
 
 L10 (duplicates of the toolkit): `tools/make-icons.py` with `tools/rlx_art.py`, `tools/social-teaser-*.py` with `tools/rlx_font.py`, and `tests/contrast.mjs` stay. The media kit cannot draw from code, and `tokens/contrast.py` has no delta E or edge rule. The kit also has no init script to seed `Math.random`, so Pool's screenshot differs between runs. Remove each when the kit can do its work.
 
 Section: Proposed
 
-### 22-release-signing-secrets · Release signing: the same key under four new secret names (S · needs Pedro)
+### 22-release-signing-secrets · Release signing: the same key under four new secret names (S · waits for hikite: its MVP, then row 35 here)
 
 `.github/workflows/release.yml` reads `ANDROID_*` secrets; `android.yml` reads `RLX_*`. GitHub cannot rename a secret: add four new ones, with the same values, from your password manager (`docs/PLAY.md`, step 3). Keep the `RLX_*` ones: `android.yml` still uses them.
 
@@ -82,7 +37,9 @@ Minutes: 5
 
 Not needed for the first upload to Google Play: `android.yml` signs with the `RLX_` names (`docs/play/README.md`, step 3). It is needed for a release pull request.
 
-### 35-google-play-account-closed-test-production · Google Play: account, closed test, production (M · needs Pedro)
+**1 January 2027.** Pedro, 1 January 2027: the Play Store waits at least until hikiteOS has its MVP. So this waits with row 35. Then write again `needs_pedro: Add the four ANDROID_ signing secrets (same values as RLX_)?`
+
+### 35-google-play-account-closed-test-production · Google Play: account, closed test, production (M · waits for hikite: its MVP)
 
 All that does not need Pedro is ready (row RLX-9). His steps, in order, are in `docs/play/README.md`. The longest part is the test: 12 testers or more for 14 days.
 
@@ -93,6 +50,8 @@ Button: as docs/play/README.md says
 Paste: the texts that docs/play/listing.md names
 You see: the Play Console with the app rlx
 Minutes: 60 (a guess, without the 14 days)
+
+**1 January 2027, where it stands.** There: the account, set up and verified in December (step 1), and all that an agent can do. `android.yml` is green on `main` with the page in the app (run 51858960597). Left: step 2, look that the trader status and the phone check are done; then steps 4 to 7. Pedro, 1 January 2027: the Play Store waits at least until hikiteOS has its MVP. rlx goes first then. Write again `needs_pedro: Do the steps of docs/play/README.md, from step 2?`
 
 ## Inbox
 
@@ -341,3 +300,56 @@ Section: Done
 Restructure G4 (2026-12-22): the colour values are built from `design/tokens.json` into `shared/tokens.css` and `shared/tokens.values.js`; no value changed. sw.js rlx-v35. Headless only.
 
 Section: Done
+
+## Dropped
+
+### 17-tag-v1-is-missing-the-session-s-proxy-refused-ta · Tag v1 is missing: the session's proxy refused tag pushes and (S · closed 2027-01-01)
+
+Tag `v1` is missing: the session's proxy refused tag pushes and the GitHub API write. Branch `archive/v1` holds the same commit (`b8209ba`). From a computer: `git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bricks, Catch, Putt, Stack, Glide)" b8209ba && git push origin v1`.
+
+Section: Proposed
+
+#### For Pedro
+Device: laptop
+App: terminal, in a clone of apcanario/4rk4d3
+Button: Enter
+Paste:
+```
+git fetch origin archive/v1 && git tag -a v1 -m "RLX v1: hub and five games (Bricks, Catch, Putt, Stack, Glide)" b8209ba && git push origin v1
+```
+You see: a line with [new tag] v1
+Minutes: 2
+
+**Dropped, 1 January 2027.** Decision: no tag. The branch `archive/v1` on GitHub holds the same commit, b8209ba (seen today).
+
+### 15-phone-the-two-card-hub-bricks-left-pool-right-lo · Phone: the two-card hub (Bricks left, Pool right, low in the (S · closed 2027-01-01)
+
+Phone: the two-card hub (Bricks left, Pool right, low in the thumb's reach): taps land, the Pool card reads as a table.
+
+Section: Proposed
+
+#### For Pedro
+Device: phone
+App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
+Button: Tap each card
+Paste: nothing
+You see: both games open; say yes or what failed
+Minutes: 3
+
+**Dropped, 1 January 2027.** Overtaken by his use of the app. On 25 December 2026 he played Pool, "All feels right", and said of the home screen with its two cards "Right, keep it" (`docs/CHANGELOG.md`, RLX-9).
+
+### 14-phone-haptics-told-apart · Phone: haptics told apart (S · closed 2027-01-01)
+
+Phone: haptics told apart (release 10 ms, ball 6, cushion 4, pot 24, new rack 30; the shared 40 ms gate may drop a quiet one after a loud one).
+
+Section: Proposed
+
+#### For Pedro
+Device: phone
+App: rlx (or Chrome: https://apcanario.github.io/4rk4d3/)
+Button: Tap the Pool card
+Paste: nothing
+You see: the phone vibrates at each event; say which ones you cannot tell apart
+Minutes: 3
+
+**Dropped, 1 January 2027.** He did not answer this question. Decision: the five vibrations stay as they are, for nobody complained of them. It comes back on a remark of his.
