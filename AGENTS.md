@@ -7,6 +7,7 @@
 6. Ask one question only when the type is unclear. Otherwise decide and write one `Ruling:` line.
 7. No "done" without fresh output of the profile's commands. Agents never run `commands.full`.
 8. End each session: write `docs/NEXT.md` in the hand-off shape of `stages/record.md`. Every hand-off names the next step, its place and its model.
+9. All text for Pedro follows the Minto Pyramid Principle: the main point first, then at most three points that do not overlap, then the proof under each.
 
 The process is defined in `apcanario/personal-assistant-vault`, `system/pipeline/`. This repo holds only what is special to it.
 
